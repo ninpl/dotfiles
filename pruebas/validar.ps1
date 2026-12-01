@@ -11,7 +11,7 @@ function Registrar-Error([string]$Mensaje) { [void]$script:Errores.Add($Mensaje)
 
 $RutasObligatorias = @(
     'arranque\instalar.ps1', 'arranque\actualizar.ps1', 'arranque\iniciar-komorebi.ps1',
-    'paquetes\aplicaciones.json', 'paquetes\modulos-powershell.json',
+    'paquetes\aplicaciones.json', 'paquetes\modulos-powershell.json', 'paquetes\fuentes.json',
     'windows\komorebi\komorebi.ps1', 'windows\komorebi\komorebi.generado.ps1',
     'windows\oh-my-posh\n9p.omp.json',
     'windows\powershell\Microsoft.PowerShell_profile.ps1', 'windows\powershell\perfil.local.ejemplo.ps1',
