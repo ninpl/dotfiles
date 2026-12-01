@@ -6,10 +6,12 @@ $Raiz = Split-Path -Parent $PSScriptRoot
 $Errores = New-Object System.Collections.Generic.List[string]
 $CantidadJson = 0
 $CantidadPowerShell = 0
+$CantidadSkills = 0
 
 function Registrar-Error([string]$Mensaje) { [void]$script:Errores.Add($Mensaje) }
 
 $RutasObligatorias = @(
+    'AGENTS.md', 'CLAUDE.md', '.agents/CONTEXTO_TECNICO.md', '.github/copilot-instructions.md',
     'arranque\instalar.ps1', 'arranque\actualizar.ps1', 'arranque\iniciar-komorebi.ps1',
     'paquetes\aplicaciones.json', 'paquetes\modulos-powershell.json', 'paquetes\fuentes.json',
     'windows\komorebi\komorebi.ps1', 'windows\komorebi\komorebi.generado.ps1',
@@ -50,6 +52,24 @@ foreach ($Archivo in $ArchivosCompartidos) {
     if ($Contenido -match $PatronLocal) { Registrar-Error "Hay una ruta o dato de equipo en una configuración compartida: $($Archivo.FullName)" }
 }
 
+$Skills = @(
+    'dotfiles-arquitectura', 'dotfiles-powershell', 'dotfiles-terminal', 'dotfiles-komorebi',
+    'dotfiles-paquetes', 'dotfiles-instalacion', 'dotfiles-seguridad', 'dotfiles-pruebas'
+)
+foreach ($Skill in $Skills) {
+    $RutaOrigen = Join-Path $Raiz ".agents/skills/$Skill/SKILL.md"
+    $RutaEspejo = Join-Path $Raiz ".claude/skills/$Skill/SKILL.md"
+    if (-not (Test-Path -LiteralPath $RutaOrigen -PathType Leaf)) { Registrar-Error "Falta la skill principal: $RutaOrigen"; continue }
+    if (-not (Test-Path -LiteralPath $RutaEspejo -PathType Leaf)) { Registrar-Error "Falta la copia de Claude: $RutaEspejo"; continue }
+    $HashOrigen = (Get-FileHash -LiteralPath $RutaOrigen -Algorithm SHA256).Hash
+    $HashEspejo = (Get-FileHash -LiteralPath $RutaEspejo -Algorithm SHA256).Hash
+    if ($HashOrigen -ne $HashEspejo) { Registrar-Error "Las copias de la skill no coinciden: $Skill"; continue }
+    $ContenidoSkill = Get-Content -LiteralPath $RutaOrigen -Raw
+    if (-not $ContenidoSkill.Contains("name: $Skill")) { Registrar-Error "El nombre declarado no coincide con la carpeta de la skill: $Skill"; continue }
+    if ($ContenidoSkill -notmatch '(?m)^description:\s*\S') { Registrar-Error "La skill no declara una descripción: $Skill"; continue }
+    $CantidadSkills++
+}
+
 $TextoReadme = Get-Content -LiteralPath (Join-Path $Raiz 'README.md') -Raw
 $ReferenciasLocales = [regex]::Matches($TextoReadme, '(?:href|src)="(\./[^"]+)"|\]\((\./[^)#]+)\)')
 foreach ($Referencia in $ReferenciasLocales) {
@@ -66,3 +86,4 @@ Write-Host '[OK] Configuración WHKD coherente' -ForegroundColor Green
 Write-Host '[OK] Manifiesto WinGet sin identificadores duplicados' -ForegroundColor Green
 Write-Host '[OK] Configuraciones compartidas sin rutas locales detectadas' -ForegroundColor Green
 Write-Host '[OK] Enlaces locales del README' -ForegroundColor Green
+Write-Host "[OK] Skills completas y sincronizadas: $CantidadSkills" -ForegroundColor Green
