@@ -1,6 +1,5 @@
-
 # ===================================== #
-# OS 
+# Archivos del sistema operativo
 # ===================================== #
 .DS_Store
 .DS_Store?
@@ -12,13 +11,29 @@ ehthumbs.db
 Thumbs.db
 .AppleDouble
 .LSOverride
- 
+desktop.ini~
+
 # ===================================== #
-# Papelera de reciclaje utilizada en archivos compartidos
+# Papelera de reciclaje en unidades compartidas
 # ===================================== #
 $RECYCLE.BIN/
- 
+
 # ===================================== #
-# GITEYE
+# Configuración local: nunca versionar
+# ===================================== #
+**/perfil.local.ps1
+**/ajustes.local.json
+**/configuracion.local.json
+
+# ===================================== #
+# Copias de seguridad y archivos temporales
+# ===================================== #
+*.bak
+*.bak.*
+*.copia.*
+*.tmp
+
+# ===================================== #
+# Herramientas
 # ===================================== #
 *.project

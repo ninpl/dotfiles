@@ -1,8 +1,7 @@
 {
     "$help": "https://aka.ms/terminal-documentation",
     "$schema": "https://aka.ms/terminal-profiles-schema",
-    "actions": 
-    [
+    "actions": [
         {
             "command": "find",
             "keys": "ctrl+f"
@@ -12,24 +11,21 @@
             "keys": "ctrl+v"
         },
         {
-            "command": 
-            {
+            "command": {
                 "action": "copy",
                 "singleLine": false
             },
             "keys": "ctrl+c"
         },
         {
-            "command": 
-            {
+            "command": {
                 "action": "splitPane",
                 "split": "right"
             },
             "keys": "ctrl+right"
         },
         {
-            "command": 
-            {
+            "command": {
                 "action": "splitPane",
                 "split": "auto",
                 "splitMode": "duplicate"
@@ -37,8 +33,7 @@
             "keys": "ctrl+d"
         },
         {
-            "command": 
-            {
+            "command": {
                 "action": "splitPane",
                 "split": "down"
             },
@@ -53,41 +48,33 @@
     "copyOnSelect": true,
     "defaultProfile": "{574e775e-4f2a-5b96-ac1e-a2962a402336}",
     "initialCols": 108,
-    "initialPosition": "1760,5",
     "initialRows": 88,
     "language": "es-ES",
     "launchMode": "focus",
     "minimizeToNotificationArea": true,
-    "profiles": 
-    {
+    "profiles": {
         "defaults": {},
-        "list": 
-        [
+        "list": [
             {
                 "colorScheme": "Dracula",
                 "commandline": "pwsh.exe -nologo",
                 "cursorColor": "#FFFFFF",
                 "cursorShape": "bar",
-                "elevate": true,
                 "experimental.retroTerminalEffect": false,
-                "font": 
-                {
+                "font": {
                     "face": "FiraCode Nerd Font",
-                    "size": 9.0
+                    "size": 9
                 },
                 "guid": "{574e775e-4f2a-5b96-ac1e-a2962a402336}",
                 "hidden": false,
-                "icon": "C:\\Users\\pinch\\OneDrive\\Escritorio\\Alexandria\\icon.ico",
                 "name": "Terminal",
                 "opacity": 5,
                 "source": "Windows.Terminal.PowershellCore",
-                "startingDirectory": "C:\\dev",
                 "useAcrylic": true
             }
         ]
     },
-    "schemes": 
-    [
+    "schemes": [
         {
             "background": "#0C0C0C",
             "black": "#0C0C0C",

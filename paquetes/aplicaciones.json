@@ -1,0 +1,30 @@
+{
+  "descripcion": "Aplicaciones de Windows utilizadas por la configuración compartida. Se instalan con WinGet y no se fijan versiones.",
+  "aplicaciones": [
+    {
+      "nombre": "PowerShell 7",
+      "id": "Microsoft.PowerShell",
+      "componente": "PowerShell"
+    },
+    {
+      "nombre": "Windows Terminal",
+      "id": "Microsoft.WindowsTerminal",
+      "componente": "Terminal"
+    },
+    {
+      "nombre": "Oh My Posh",
+      "id": "JanDeDobbeleer.OhMyPosh",
+      "componente": "OhMyPosh"
+    },
+    {
+      "nombre": "Komorebi",
+      "id": "LGUG2Z.komorebi",
+      "componente": "Komorebi"
+    },
+    {
+      "nombre": "WHKD",
+      "id": "LGUG2Z.whkd",
+      "componente": "Komorebi"
+    }
+  ]
+}

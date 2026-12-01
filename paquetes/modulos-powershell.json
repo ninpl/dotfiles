@@ -1,0 +1,12 @@
+{
+  "descripcion": "Módulos de PowerShell requeridos por el perfil compartido. Se instalan para el usuario actual desde PSGallery.",
+  "repositorio": "PSGallery",
+  "modulos": [
+    {
+      "nombre": "Terminal-Icons"
+    },
+    {
+      "nombre": "posh-git"
+    }
+  ]
+}

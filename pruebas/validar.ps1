@@ -1,0 +1,68 @@
+[CmdletBinding()]
+param()
+
+$ErrorActionPreference = 'Stop'
+$Raiz = Split-Path -Parent $PSScriptRoot
+$Errores = New-Object System.Collections.Generic.List[string]
+$CantidadJson = 0
+$CantidadPowerShell = 0
+
+function Registrar-Error([string]$Mensaje) { [void]$script:Errores.Add($Mensaje) }
+
+$RutasObligatorias = @(
+    'arranque\instalar.ps1', 'arranque\actualizar.ps1', 'arranque\iniciar-komorebi.ps1',
+    'paquetes\aplicaciones.json', 'paquetes\modulos-powershell.json',
+    'windows\komorebi\komorebi.ps1', 'windows\komorebi\komorebi.generado.ps1',
+    'windows\oh-my-posh\n9p.omp.json',
+    'windows\powershell\Microsoft.PowerShell_profile.ps1', 'windows\powershell\perfil.local.ejemplo.ps1',
+    'windows\terminal\settings.json', 'windows\whkd\whkdrc',
+    'pruebas\validar.ps1', '.github\workflows\validar.yml'
+)
+foreach ($Ruta in $RutasObligatorias) { if (-not (Test-Path -LiteralPath (Join-Path $Raiz $Ruta) -PathType Leaf)) { Registrar-Error "Falta el archivo obligatorio: $Ruta" } }
+
+foreach ($Archivo in (Get-ChildItem -LiteralPath $Raiz -Recurse -File -Filter '*.json')) {
+    try { [void](Get-Content -LiteralPath $Archivo.FullName -Raw | ConvertFrom-Json -ErrorAction Stop); $CantidadJson++ }
+    catch { Registrar-Error "JSON no válido ($($Archivo.FullName)): $($_.Exception.Message)" }
+}
+
+$ArchivosPowerShell = Get-ChildItem -LiteralPath $Raiz -Recurse -File -Filter '*.ps1'
+foreach ($Archivo in $ArchivosPowerShell) {
+    $Tokens = $null; $ErroresSintaxis = $null
+    [void][System.Management.Automation.Language.Parser]::ParseFile($Archivo.FullName, [ref]$Tokens, [ref]$ErroresSintaxis)
+    if ($ErroresSintaxis.Count -gt 0) { foreach ($ErrorSintaxis in $ErroresSintaxis) { Registrar-Error "PowerShell no válido ($($Archivo.FullName), línea $($ErrorSintaxis.Extent.StartLineNumber)): $($ErrorSintaxis.Message)" } }
+    else { $CantidadPowerShell++ }
+}
+
+$ArchivoKomorebi = Get-Content -LiteralPath (Join-Path $Raiz 'windows\komorebi\komorebi.ps1') -Raw
+if ($ArchivoKomorebi -notmatch 'komorebi\.generado\.ps1') { Registrar-Error 'komorebi.ps1 no referencia su configuración generada.' }
+$ArchivoWhkd = Get-Content -LiteralPath (Join-Path $Raiz 'windows\whkd\whkdrc') -Raw
+if ($ArchivoWhkd -match 'swhkd' -or $ArchivoWhkd -notmatch 'whkd\.exe') { Registrar-Error 'WHKD contiene una referencia de proceso incorrecta.' }
+
+$ManifiestoAplicaciones = Get-Content -LiteralPath (Join-Path $Raiz 'paquetes\aplicaciones.json') -Raw | ConvertFrom-Json
+$Identificadores = @($ManifiestoAplicaciones.aplicaciones | ForEach-Object { $_.id })
+if ($Identificadores.Count -ne (@($Identificadores | Select-Object -Unique)).Count) { Registrar-Error 'Hay identificadores WinGet duplicados.' }
+if (@($ManifiestoAplicaciones.aplicaciones | Where-Object { [string]::IsNullOrWhiteSpace($_.id) }).Count -gt 0) { Registrar-Error 'Hay aplicaciones sin identificador WinGet.' }
+
+$ArchivosCompartidos = Get-ChildItem -LiteralPath (Join-Path $Raiz 'windows') -Recurse -File | Where-Object { $_.Name -ne 'perfil.local.ejemplo.ps1' }
+$PatronLocal = '(?i)([A-Z]:\\Users\\[^\\\s]+|[A-Z]:\\dev(?:\\|$)|\b\d{1,3}(?:\.\d{1,3}){3}\b|\bssh\s+\w+@)'
+foreach ($Archivo in $ArchivosCompartidos) {
+    $Contenido = Get-Content -LiteralPath $Archivo.FullName -Raw
+    if ($Contenido -match $PatronLocal) { Registrar-Error "Hay una ruta o dato de equipo en una configuración compartida: $($Archivo.FullName)" }
+}
+
+$TextoReadme = Get-Content -LiteralPath (Join-Path $Raiz 'README.md') -Raw
+$ReferenciasLocales = [regex]::Matches($TextoReadme, '(?:href|src)="(\./[^"]+)"|\]\((\./[^)#]+)\)')
+foreach ($Referencia in $ReferenciasLocales) {
+    if ($Referencia.Groups[1].Success) { $RutaRelativa = $Referencia.Groups[1].Value } else { $RutaRelativa = $Referencia.Groups[2].Value }
+    $RutaSistema = $RutaRelativa.Replace('/', '\')
+    if (-not (Test-Path -LiteralPath (Join-Path $Raiz $RutaSistema))) { Registrar-Error "Enlace local roto en README: $RutaRelativa" }
+}
+
+if ($Errores.Count -gt 0) { foreach ($ErrorValidacion in $Errores) { Write-Host "[ERROR] $ErrorValidacion" -ForegroundColor Red }; exit 1 }
+Write-Host "[OK] JSON válidos: $CantidadJson" -ForegroundColor Green
+Write-Host "[OK] Scripts PowerShell sin errores de sintaxis: $CantidadPowerShell" -ForegroundColor Green
+Write-Host '[OK] Archivos obligatorios y referencias de Komorebi' -ForegroundColor Green
+Write-Host '[OK] Configuración WHKD coherente' -ForegroundColor Green
+Write-Host '[OK] Manifiesto WinGet sin identificadores duplicados' -ForegroundColor Green
+Write-Host '[OK] Configuraciones compartidas sin rutas locales detectadas' -ForegroundColor Green
+Write-Host '[OK] Enlaces locales del README' -ForegroundColor Green

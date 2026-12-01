@@ -1,0 +1,20 @@
+name: Validación
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validar:
+    name: Comprobar configuraciones
+    runs-on: windows-latest
+    steps:
+      - name: Obtener repositorio
+        uses: actions/checkout@v4
+      - name: Validar JSON, PowerShell y referencias
+        shell: pwsh
+        run: ./pruebas/validar.ps1

@@ -1,8 +1,8 @@
 .shell powershell
 
-# reload swhkd configuration
-# alt + o                 : taskkill /f /im swhkd.exe && start /b swhkd # if shell is cmd
-alt + o                 : taskkill /f /im swhkd.exe && Start-Process swhkd -WindowStyle hidden # if shell is pwsh / powershell
+# Recargar la configuración de WHKD
+# alt + o                 : taskkill /f /im whkd.exe && start /b whkd # si se usa cmd
+alt + o                 : taskkill /f /im whkd.exe && Start-Process whkd -WindowStyle hidden # si se usa pwsh / powershell
 alt + shift + o         : komorebic reload-configuration
 
 # app shortcuts - these require shell to be pwsh / powershell
