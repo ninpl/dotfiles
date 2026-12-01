@@ -3,7 +3,7 @@ if (!(Get-Process whkd -ErrorAction SilentlyContinue))
     Start-Process whkd -WindowStyle hidden
 }
 
-. $PSScriptRoot\komorebi.generated.ps1
+. $PSScriptRoot\komorebi.generado.ps1
 
 # Send the ALT key whenever changing focus to force focus changes
 komorebic alt-focus-hack enable
