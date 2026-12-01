@@ -1,0 +1,14 @@
+{
+  "descripcion": "Fuentes tipográficas utilizadas por las configuraciones. No se descargan ni instalan automáticamente.",
+  "fuentes": [
+    {
+      "nombre": "FiraCode Nerd Font",
+      "familia": "FiraCode Nerd Font",
+      "version": "Última versión estable",
+      "licencia": "OFL-1.1",
+      "instalacion": "manual",
+      "origen": "https://github.com/ryanoasis/nerd-fonts/releases",
+      "instrucciones": "Descargar el paquete FiraCode, instalar las variantes necesarias y seleccionar FiraCode Nerd Font en Windows Terminal."
+    }
+  ]
+}
