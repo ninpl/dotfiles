@@ -173,7 +173,7 @@ Comprobar la sintaxis, los JSON, las rutas locales del README y las configuracio
 | [posh-git](https://github.com/dahlbyk/posh-git) | Última estable desde PSGallery | MIT |
 | [FiraCode Nerd Font](https://github.com/ryanoasis/nerd-fonts) | Instalación manual | OFL-1.1 |
 
-Las aplicaciones de WinGet y los módulos de PowerShell se declaran en `paquetes/`. Las versiones no se fijan en el manifiesto para poder instalar la versión estable disponible; `actualizar.ps1` solo intenta actualizar esos elementos, no todos los programas del equipo.
+Las aplicaciones de WinGet, los módulos de PowerShell y las fuentes tipográficas se declaran por separado en `paquetes/`. Las versiones de las aplicaciones no se fijan para poder instalar la versión estable disponible; `actualizar.ps1` solo intenta actualizar los elementos declarados, no todos los programas del equipo. Las fuentes que requieren instalación manual se identifican en `paquetes/fuentes.json`.
 ## <samp>Descargar</samp>
 
 El repositorio no necesita un instalador binario: clona la rama principal y ejecuta `arranque/instalar.ps1`. Las [releases](https://github.com/ninpl/dotfiles/releases) se mantienen disponibles para futuras versiones empaquetadas. 
