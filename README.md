@@ -81,7 +81,7 @@ Algunas configuraciones dependen de aplicaciones y módulos externos. El manifie
 
 Las rutas, alias y comandos particulares de cada equipo deben añadirse en `$HOME\.config\dotfiles\perfil.local.ps1`. Ese archivo no forma parte del repositorio: utiliza `perfil.local.ejemplo.ps1` como punto de partida y no guardes contraseñas, claves privadas ni credenciales aquí.
 
-Puedes clonar el repositorio y adaptar sus configuraciones. El punto de entrada está en `iniciar.ps1`: prepara PowerShell 7 mediante WinGet. Después, `arranque/instalar.ps1` permite seleccionar las configuraciones y aplicaciones que deseas instalar; `arranque/actualizar.ps1` actualiza únicamente los componentes declarados. La validación automática comprueba la sintaxis y las referencias antes de aceptar cambios.
+Puedes clonar el repositorio y adaptar sus configuraciones. El punto de entrada es iniciar.ps1: comprueba e instala o actualiza PowerShell 7 mediante WinGet y, después, abre el asistente de instalación. El asistente ofrece dos modos: Total, que procesa todos los componentes, y Parcial, que pregunta individualmente si quieres instalar o configurar cada uno. arranque/actualizar.ps1 actualiza los componentes declarados. La validación automática comprueba la sintaxis y las referencias.
 
 <div align="center">
 
