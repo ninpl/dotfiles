@@ -63,23 +63,42 @@ function Mostrar-Cabecera {
 }
 
 function Obtener-PowerShell {
+    $Candidatos = [System.Collections.Generic.List[string]]::new()
+
     $Comando = Get-Command pwsh -CommandType Application -ErrorAction SilentlyContinue |
         Select-Object -First 1
+    if ($Comando) { $Candidatos.Add($Comando.Source) }
 
-    if (-not $Comando) { return $null }
+    foreach ($Ruta in @(
+        (Join-Path $env:ProgramFiles 'PowerShell\7\pwsh.exe'),
+        (Join-Path $env:LOCALAPPDATA 'Programs\PowerShell\7\pwsh.exe')
+    )) {
+        if (Test-Path -LiteralPath $Ruta -PathType Leaf -and $Ruta -notin $Candidatos) {
+            $Candidatos.Add($Ruta)
+        }
+    }
 
-    $Salida = & $Comando.Source -NoLogo -NoProfile -Command '$PSVersionTable.PSVersion.ToString()' 2>$null
-    $Codigo = $LASTEXITCODE
-    $Version = 'desconocida'
+    foreach ($Ruta in $Candidatos) {
+        $Salida = & $Ruta -NoLogo -NoProfile -Command '$PSVersionTable.PSVersion.ToString()' 2>$null
+        $Codigo = $LASTEXITCODE
+        if ($Codigo -ne 0 -or -not $Salida) { continue }
 
-    if ($Codigo -eq 0 -and $Salida) {
         $Version = ([string]($Salida | Select-Object -First 1)).Trim()
+        try {
+            $VersionParseada = [version]$Version
+            if ($VersionParseada.Major -lt 7) { continue }
+        }
+        catch {
+            continue
+        }
+
+        return [PSCustomObject]@{
+            Ruta    = $Ruta
+            Version = $Version
+        }
     }
 
-    [PSCustomObject]@{
-        Ruta    = $Comando.Source
-        Version = $Version
-    }
+    return $null
 }
 
 function Invocar-WinGet {
@@ -172,13 +191,24 @@ try {
     Write-Progress -Activity 'NINPL / DOTFILES' -Completed
 
     Write-Host ''
-    if ($InstalacionFinal) {
-        Escribir-Estado -Tipo ok -Mensaje "PowerShell disponible: $($InstalacionFinal.Version)"
-        Escribir-Estado -Tipo info -Mensaje 'Comando de inicio: pwsh'
+    if (-not $InstalacionFinal) {
+        throw 'PowerShell 7 sigue sin estar disponible después de la operación de WinGet. No se puede continuar con el instalador.'
     }
-    else {
-        Escribir-Estado -Tipo aviso -Mensaje 'WinGet terminó, pero pwsh todavía no aparece en esta sesión.'
-        Escribir-Estado -Tipo info -Mensaje 'Abre una nueva terminal y ejecuta: pwsh'
+
+    Escribir-Estado -Tipo ok -Mensaje "PowerShell disponible: $($InstalacionFinal.Version)"
+    Escribir-Estado -Tipo info -Mensaje 'Iniciando el asistente de instalación...'
+
+    $RutaInstalador = Join-Path $PSScriptRoot 'arranque\instalar.ps1'
+    if (-not (Test-Path -LiteralPath $RutaInstalador -PathType Leaf)) {
+        throw "No se encontró el instalador principal: $RutaInstalador"
+    }
+
+    Write-Host ''
+    & $InstalacionFinal.Ruta -NoLogo -NoProfile -File $RutaInstalador
+    $CodigoInstalador = $LASTEXITCODE
+
+    if ($CodigoInstalador -ne 0) {
+        throw "El instalador terminó con el código $CodigoInstalador."
     }
 
     Write-Host ''
