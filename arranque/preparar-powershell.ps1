@@ -38,7 +38,7 @@ function Mostrar-Cabecera {
     Write-Host ''
     Write-Host '  ╭────────────────────────────────────────────────────╮' -ForegroundColor DarkCyan
     Write-Host '  │                                                    │' -ForegroundColor DarkCyan
-    Write-Host '  │   NINPL ' -ForegroundColor DarkCyan -NoNewline
+    Write-Host '  │   NinePlus ' -ForegroundColor DarkCyan -NoNewline
     Write-Host '/ ' -ForegroundColor DarkGray -NoNewline
     Write-Host 'DOTFILES' -ForegroundColor White -NoNewline
     Write-Host '                                  │' -ForegroundColor DarkCyan
