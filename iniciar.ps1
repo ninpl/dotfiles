@@ -73,7 +73,7 @@ function Obtener-PowerShell {
         (Join-Path $env:ProgramFiles 'PowerShell\7\pwsh.exe'),
         (Join-Path $env:LOCALAPPDATA 'Programs\PowerShell\7\pwsh.exe')
     )) {
-        if (Test-Path -LiteralPath $Ruta -PathType Leaf -and $Ruta -notin $Candidatos) {
+        if ((Test-Path -LiteralPath $Ruta -PathType Leaf) -and ($Ruta -notin $Candidatos)) {
             $Candidatos.Add($Ruta)
         }
     }
