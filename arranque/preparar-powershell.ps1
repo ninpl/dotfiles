@@ -137,6 +137,10 @@ try {
         }
 
         if ($SalidaActualizaciones -match [regex]::Escape($script:WingetId)) {
+            if ($PSVersionTable.PSVersion.Major -ge 6) {
+                throw 'Hay una actualización, pero este archivo se está ejecutando dentro de PowerShell 7. Cierra esa sesión y vuelve a ejecutarlo desde powershell.exe (Windows PowerShell 5.1).'
+            }
+
             Escribir-Estado -Tipo info -Mensaje 'Hay una actualización disponible.'
             Write-Progress -Activity 'NINPL / DOTFILES' -Status 'Actualizando PowerShell 7...' -PercentComplete 60
             Invocar-WinGet -Operacion 'upgrade'
