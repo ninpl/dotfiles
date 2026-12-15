@@ -14,6 +14,8 @@ description: Validar configuraciones, scripts, manifiestos, rutas y coherencia d
 - Referencia entre el script principal de Komorebi y su configuración generada.
 - Nombres de proceso/comando de WHKD.
 - IDs WinGet vacíos o duplicados.
+- Manifiesto independiente de YASB y su limitación a la rama mayor 2.
+- Presencia del módulo YASB, selección Total/Parcial y sincronización de skills.
 - Detección de rutas personales en configuraciones Windows compartidas.
 - Enlaces relativos del README.
 - Presencia, metadatos y equivalencia SHA-256 de las skills en `.agents/` y `.claude/`.
@@ -38,7 +40,7 @@ GitHub Actions ejecuta `./pruebas/validar.ps1` con PowerShell 7 en `windows-late
 ## Límites de lo que se prueba
 - Parsear un script no demuestra que sus comandos funcionen en una máquina personal.
 - Validar JSON no demuestra que Windows Terminal acepte todas las opciones en la versión instalada.
-- La CI no instala WinGet, módulos, fuentes ni aplicaciones, tampoco inicia Komorebi o WHKD.
+- La CI no instala WinGet, módulos, fuentes ni aplicaciones, tampoco inicia Komorebi, WHKD o YASB.
 - No hay una prueba de instalación integral en una máquina Windows limpia.
 - Una ejecución remota pendiente no es una ejecución aprobada.
 
