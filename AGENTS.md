@@ -11,7 +11,7 @@ Antes de realizar cualquier trabajo:
 
 ## Identidad y alcance
 
-`ninpl/dotfiles` contiene configuraciones personales para reproducir un entorno de trabajo. La implementación versionada actual instala componentes de Windows: PowerShell, Windows Terminal, Oh My Posh, Komorebi y WHKD. El README conserva referencias a herramientas Linux, pero todavía no hay configuraciones ni instalador Linux en el repositorio.
+`ninpl/dotfiles` contiene configuraciones personales para reproducir un entorno de trabajo. La implementación versionada actual prepara PowerShell 7 y permite instalar o configurar componentes de Windows: PowerShell, Windows Terminal, Oh My Posh, Komorebi, WHKD, aplicaciones declaradas y YASB v2. El README conserva referencias a herramientas Linux, pero todavía no hay configuraciones ni instalador Linux en el repositorio.
 
 Este repositorio no es un instalador genérico de todo el equipo, un gestor de paquetes universal ni un proyecto de despliegue web. Mantén su alcance en configuraciones, dependencias declaradas, instalación selectiva, actualización controlada y validación.
 
@@ -41,6 +41,9 @@ Las mismas ocho skills se mantienen en `.claude/skills/`. La validación comprue
 
 ## Instalación y cambios en el sistema
 
+- iniciar.ps1 prepara PowerShell 7 obligatoriamente y después lanza el asistente Total/Parcial.
+- En modo Parcial, pregunta por cada componente; no instales los que el usuario omita.
+- YASB se administra como componente propio y, en esta fase, solo se permite la rama v2.
 - La instalación debe ser selectiva. Instala exclusivamente los componentes solicitados y sus dependencias necesarias.
 - No uses `-Todo`, no ejecutes `winget upgrade --all` ni instales paquetes ajenos al manifiesto salvo petición explícita.
 - No ejecutes instaladores, actualizadores, scripts de inicio de Komorebi ni cambios persistentes de entorno durante la validación automática.
