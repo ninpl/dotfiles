@@ -1,59 +1,46 @@
 #requires -Version 7.0
 
-function Escribir-EstadoYasb {
+function Get-YasbManifest {
+    param([Parameter(Mandatory)][string]$Root)
+
+    $Path = Join-Path $Root 'paquetes\yasb.json'
+    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) {
+        throw "No se encontró el manifiesto de YASB: $Path"
+    }
+
+    Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json
+}
+
+function Get-YasbLatestRelease {
     param(
-        [ValidateSet('info', 'ok', 'aviso', 'error')]
-        [string]$Tipo,
-        [Parameter(Mandatory)]
-        [string]$Mensaje
+        [Parameter(Mandatory)][string]$Repository,
+        [Parameter(Mandatory)][int]$MajorVersion
     )
 
-    $Estilo = switch ($Tipo) {
-        'info'  { @{ Icono = '›'; Color = 'Cyan' } }
-        'ok'    { @{ Icono = '✓'; Color = 'Green' } }
-        'aviso' { @{ Icono = '!'; Color = 'Yellow' } }
-        'error' { @{ Icono = '×'; Color = 'Red' } }
-    }
-
-    Write-Host "  $($Estilo.Icono) " -ForegroundColor $Estilo.Color -NoNewline
-    Write-Host $Mensaje -ForegroundColor Gray
-}
-
-function Obtener-ManifiestoYasb {
-    param([Parameter(Mandatory)][string]$Raiz)
-
-    $Ruta = Join-Path $Raiz 'paquetes\yasb.json'
-    if (-not (Test-Path -LiteralPath $Ruta -PathType Leaf)) {
-        throw "No existe el manifiesto de YASB: $Ruta"
-    }
-
-    Get-Content -LiteralPath $Ruta -Raw | ConvertFrom-Json
-}
-
-function Obtener-UltimaVersionYasb {
-    param([Parameter(Mandatory)][string]$Repositorio)
-
-    $Uri = "https://api.github.com/repos/$Repositorio/releases?per_page=100"
-    $Cabeceras = @{
-        Accept      = 'application/vnd.github+json'
+    $Uri = "https://api.github.com/repos/$Repository/releases?per_page=100"
+    $Headers = @{
+        Accept       = 'application/vnd.github+json'
         'User-Agent' = 'ninpl-dotfiles'
     }
 
     try {
-        $Versiones = Invoke-RestMethod -Uri $Uri -Method Get -Headers $Cabeceras -TimeoutSec 30
+        $Releases = Invoke-RestMethod -Uri $Uri -Method Get -Headers $Headers -TimeoutSec 30
     }
     catch {
-        throw "No se pudieron consultar las versiones estables de YASB en GitHub: $($_.Exception.Message)"
+        throw "No se pudo consultar GitHub: $($_.Exception.Message)"
     }
 
-    $Candidatas = foreach ($Release in @($Versiones)) {
+    $Candidates = foreach ($Release in @($Releases)) {
         if ($Release.draft -or $Release.prerelease) { continue }
-        if ($Release.tag_name -notmatch '^v?(?<version>2\.\d+\.\d+)$') { continue }
+
+        $Tag = [string]$Release.tag_name
+        if ($Tag -notmatch "^[vV]?(?<version>$MajorVersion\.\d+\.\d+)$") { continue }
 
         try {
             [PSCustomObject]@{
-                Version = [version]$Matches.version
-                Etiqueta = [string]$Release.tag_name
+                Version    = [version]$Matches.version
+                Tag        = $Tag
+                Published  = [string]$Release.published_at
             }
         }
         catch {
@@ -61,110 +48,302 @@ function Obtener-UltimaVersionYasb {
         }
     }
 
-    $Ultima = $Candidatas | Sort-Object -Property Version -Descending | Select-Object -First 1
-    if (-not $Ultima) {
-        throw 'GitHub no publicó una versión estable válida para YASB 2.x.'
+    $Latest = $Candidates | Sort-Object -Property Version -Descending | Select-Object -First 1
+    if (-not $Latest) {
+        throw "GitHub no publicó una versión estable válida de YASB $MajorVersion.x."
     }
 
-    $Ultima
+    $Latest
 }
 
-function Obtener-InstalacionesYasb {
-    $RutasRegistro = @(
+function Get-YasbInstalledInfo {
+    param([Parameter(Mandatory)]$Manifest)
+
+    $DisplayName = [string]$Manifest.aplicacion.registro.nombre
+    $RegistryPaths = @(
         'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*',
         'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*',
         'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*'
     )
 
-    $Encontradas = [System.Collections.Generic.List[object]]::new()
+    $Entries = [System.Collections.Generic.List[object]]::new()
 
-    foreach ($RutaRegistro in $RutasRegistro) {
-        $Entradas = Get-ItemProperty -Path $RutaRegistro -ErrorAction SilentlyContinue
-        foreach ($Entrada in $Entradas) {
-            $Nombre = [string]$Entrada.DisplayName
-            if ($Nombre -notmatch '(?i)^(YASB|Yet Another Status Bar)(?:\s|$)') { continue }
-
-            $VersionTexto = [string]$Entrada.DisplayVersion
-            $Coincidencia = [regex]::Match($VersionTexto, '\d+\.\d+\.\d+')
-            $Version = $null
-            if ($Coincidencia.Success) {
-                try { $Version = [version]$Coincidencia.Value } catch {}
+    foreach ($RegistryPath in $RegistryPaths) {
+        foreach ($Entry in @(Get-ItemProperty -Path $RegistryPath -ErrorAction SilentlyContinue)) {
+            if ([string]$Entry.DisplayName -notmatch ('(?i)^' + [regex]::Escape($DisplayName) + '$')) {
+                continue
             }
 
-            $Encontradas.Add([PSCustomObject]@{
-                Nombre        = $Nombre
-                VersionTexto  = $VersionTexto
+            $VersionText = [string]$Entry.DisplayVersion
+            $VersionMatch = [regex]::Match($VersionText, '\d+(?:\.\d+){1,3}')
+            $Version = $null
+
+            if ($VersionMatch.Success) {
+                try { $Version = [version]$VersionMatch.Value } catch {}
+            }
+
+            $Entries.Add([PSCustomObject]@{
+                Nombre        = [string]$Entry.DisplayName
+                VersionTexto  = $VersionText
                 Version       = $Version
-                Ubicacion     = [string]$Entrada.InstallLocation
-                ClaveRegistro = [string]$Entrada.PSPath
+                Ubicacion     = [string]$Entry.InstallLocation
+                ProductCode   = [string]$Entry.PSChildName
+                ClaveRegistro = [string]$Entry.PSPath
             })
         }
     }
 
-    $Grupos = @($Encontradas | Group-Object -Property { "$($_.VersionTexto)|$($_.Ubicacion)" })
-    @($Grupos | ForEach-Object { $_.Group[0] })
-}
-
-function Obtener-DirectorioConfiguracionYasb {
-    param([Parameter(Mandatory)]$Manifiesto)
-
-    $Variable = [string]$Manifiesto.aplicacion.variableDirectorioConfiguracion
-    $Directorio = [Environment]::GetEnvironmentVariable($Variable, 'Process')
-
-    if ([string]::IsNullOrWhiteSpace($Directorio)) {
-        $Directorio = [Environment]::GetEnvironmentVariable($Variable, 'User')
-    }
-
-    if ([string]::IsNullOrWhiteSpace($Directorio)) {
-        $Directorio = Join-Path $HOME $Manifiesto.aplicacion.directorioConfiguracion
-    }
-
-    [Environment]::ExpandEnvironmentVariables($Directorio)
-}
-
-function Respaldar-ConfiguracionYasb {
-    param([Parameter(Mandatory)][string]$Directorio)
-
-    if (-not (Test-Path -LiteralPath $Directorio -PathType Container)) { return $null }
-
-    $Elementos = @(Get-ChildItem -LiteralPath $Directorio -Force -ErrorAction Stop)
-    if ($Elementos.Count -eq 0) { return $null }
-
-    $RaizCopias = Join-Path $HOME '.config\dotfiles\copias\yasb'
-    $Destino = Join-Path $RaizCopias (Get-Date -Format 'yyyyMMdd-HHmmss-fff')
-    New-Item -ItemType Directory -Path $Destino -Force | Out-Null
-
-    foreach ($Elemento in $Elementos) {
-        Copy-Item -LiteralPath $Elemento.FullName -Destination $Destino -Recurse -Force -ErrorAction Stop
-    }
-
-    $Destino
-}
-
-function Comprobar-VersionWinGetYasb {
-    param(
-        [Parameter(Mandatory)][string]$Winget,
-        [Parameter(Mandatory)][string]$Identificador,
-        [Parameter(Mandatory)][string]$Version
+    $UniqueEntries = @(
+        $Entries |
+            Group-Object -Property {
+                if ($_.ProductCode) { $_.ProductCode } else { $_.ClaveRegistro }
+            } |
+            ForEach-Object { $_.Group[0] }
     )
 
-    & $Winget show --id $Identificador --exact --version $Version --source winget --accept-source-agreements --disable-interactivity *> $null
+    $Command = Get-Command -Name 'yasb.exe', 'yasb' -CommandType Application -ErrorAction SilentlyContinue |
+        Select-Object -First 1
+    $Process = Get-Process -Name 'yasb' -ErrorAction SilentlyContinue | Select-Object -First 1
+
+    [PSCustomObject]@{
+        Entradas         = $UniqueEntries
+        ComandoDetectado = $Command
+        ProcesoDetectado = $Process
+    }
+}
+
+function Get-YasbConfigInfo {
+    param([Parameter(Mandatory)]$Manifest)
+
+    $Variable = [string]$Manifest.aplicacion.configuracion.variableEntorno
+    $CustomPath = $null
+
+    foreach ($Scope in @('Process', 'User', 'Machine')) {
+        $Value = [Environment]::GetEnvironmentVariable($Variable, $Scope)
+        if (-not [string]::IsNullOrWhiteSpace($Value)) {
+            $CustomPath = [Environment]::ExpandEnvironmentVariables($Value)
+            break
+        }
+    }
+
+    if ($CustomPath) {
+        $Directory = [System.IO.Path]::GetFullPath($CustomPath)
+        $Source = 'Variable de entorno'
+    }
+    else {
+        $Directory = Join-Path $HOME $Manifest.aplicacion.configuracion.directorioPredeterminado
+        $Source = 'Ruta predeterminada'
+    }
+
+    $ConfigFile = Join-Path $Directory 'config.yaml'
+    $StyleFile = Join-Path $Directory 'styles.css'
+    $HasConfig = Test-Path -LiteralPath $ConfigFile -PathType Leaf
+    $HasStyles = Test-Path -LiteralPath $StyleFile -PathType Leaf
+
+    $State = if ($HasConfig -and $HasStyles) {
+        'Configuración existente'
+    }
+    elseif ($HasConfig -or $HasStyles) {
+        'Configuración incompleta'
+    }
+    elseif (Test-Path -LiteralPath $Directory -PathType Container) {
+        'Carpeta vacía'
+    }
+    else {
+        'Sin configurar'
+    }
+
+    [PSCustomObject]@{
+        Directorio = $Directory
+        Origen     = $Source
+        Estado     = $State
+        ConfigYaml = $HasConfig
+        StylesCss  = $HasStyles
+    }
+}
+
+function Get-YasbDiagnosis {
+    param([Parameter(Mandatory)][string]$Root)
+
+    $Manifest = Get-YasbManifest -Root $Root
+    $MajorVersion = [int]$Manifest.aplicacion.versionMayor
+    $InstalledInfo = Get-YasbInstalledInfo -Manifest $Manifest
+    $ConfigInfo = Get-YasbConfigInfo -Manifest $Manifest
+
+    $Latest = $null
+    $ReleaseError = $null
+
+    try {
+        $Latest = Get-YasbLatestRelease -Repository $Manifest.aplicacion.repositorioGitHub -MajorVersion $MajorVersion
+    }
+    catch {
+        $ReleaseError = $_.Exception.Message
+    }
+
+    $Winget = Get-Command winget -CommandType Application -ErrorAction SilentlyContinue |
+        Select-Object -First 1
+
+    $Installed = @($InstalledInfo.Entradas)
+    $State = $null
+    $Action = $null
+    $InstalledVersion = $null
+    $Blocker = $null
+
+    if ($Installed.Count -gt 1) {
+        $State = 'Varias instalaciones detectadas'
+        $Blocker = 'Se encontraron varias entradas de instalación. No se modificará ninguna.'
+    }
+    elseif ($Installed.Count -eq 1) {
+        $Current = $Installed[0]
+        $InstalledVersion = $Current.Version
+
+        if (-not $Current.Version) {
+            $State = 'Versión no identificada'
+            $Blocker = "Windows registra YASB, pero su versión no se pudo interpretar: $($Current.VersionTexto)."
+        }
+        elseif ($Current.Version.Major -ne $MajorVersion) {
+            $State = 'Versión principal diferente'
+            $Blocker = "Se detectó YASB $($Current.VersionTexto). Este módulo solo administra YASB v$MajorVersion y no realizará cambios entre versiones principales."
+        }
+        elseif ($ReleaseError) {
+            $State = 'No se pudo consultar la versión estable'
+            $Blocker = $ReleaseError
+        }
+        elseif ($Current.Version -lt $Latest.Version) {
+            $State = 'Actualización disponible'
+            $Action = 'Actualizar'
+        }
+        elseif ($Current.Version -eq $Latest.Version) {
+            $State = 'Actualizado'
+        }
+        else {
+            $State = 'Versión superior a la release consultada'
+            $Blocker = 'La instalación es más reciente que la última release estable encontrada. No se realizará un downgrade.'
+        }
+    }
+    elseif ($InstalledInfo.ProcesoDetectado -or $InstalledInfo.ComandoDetectado) {
+        $State = 'Instalación no registrada'
+        $Blocker = 'Se detectó un proceso o ejecutable de YASB, pero no una instalación MSI reconocida. No se instalará otra copia.'
+    }
+    elseif ($ReleaseError) {
+        $State = 'No se pudo consultar la versión estable'
+        $Blocker = $ReleaseError
+    }
+    else {
+        $State = 'No instalado'
+        $Action = 'Instalar'
+    }
+
+    if ($Action -and -not $Winget) {
+        $Blocker = 'WinGet no está disponible. Instala App Installer desde Microsoft Store.'
+        $State = 'WinGet no disponible'
+        $Action = $null
+    }
+
+    [PSCustomObject]@{
+        Nombre            = [string]$Manifest.aplicacion.nombre
+        Identificador     = [string]$Manifest.aplicacion.identificadorWinGet
+        VersionMayor      = $MajorVersion
+        Estado            = $State
+        Accion            = $Action
+        VersionInstalada  = $InstalledVersion
+        VersionObjetivo   = if ($Latest) { $Latest.Version } else { $null }
+        ReleaseTag        = if ($Latest) { $Latest.Tag } else { $null }
+        Configuracion     = $ConfigInfo
+        Bloqueo           = $Blocker
+        Manifest          = $Manifest
+    }
+}
+
+function Show-YasbDiagnosis {
+    param([Parameter(Mandatory)]$Diagnosis)
+
+    Write-Host ''
+    Write-Host '  DIAGNÓSTICO DEL EQUIPO' -ForegroundColor Cyan
+    Write-Host '  ─────────────────────────────────────────' -ForegroundColor DarkCyan
+
+    Write-Host '  YASB v2              ' -NoNewline -ForegroundColor White
+    switch ($Diagnosis.Estado) {
+        'Actualizado' { Write-Host '✓ Actualizado' -ForegroundColor Green }
+        'Actualización disponible' { Write-Host '! Actualización disponible' -ForegroundColor Yellow }
+        'No instalado' { Write-Host '! No instalado' -ForegroundColor Yellow }
+        default { Write-Host "! $($Diagnosis.Estado)" -ForegroundColor Yellow }
+    }
+
+    if ($Diagnosis.VersionInstalada) {
+        Write-Host "  Versión instalada    $($Diagnosis.VersionInstalada)" -ForegroundColor Gray
+    }
+    if ($Diagnosis.VersionObjetivo) {
+        Write-Host "  Última versión v2    $($Diagnosis.VersionObjetivo)" -ForegroundColor Gray
+    }
+
+    Write-Host "  Configuración        $($Diagnosis.Configuracion.Estado)" -ForegroundColor Gray
+    Write-Host "  Directorio           $($Diagnosis.Configuracion.Directorio)" -ForegroundColor DarkGray
+
+    if ($Diagnosis.Bloqueo) {
+        Write-Host "  Aviso                $($Diagnosis.Bloqueo)" -ForegroundColor Yellow
+    }
+
+    Write-Host '  ─────────────────────────────────────────' -ForegroundColor DarkCyan
+}
+
+function Save-YasbConfigBackup {
+    param([Parameter(Mandatory)]$ConfigInfo)
+
+    if (-not (Test-Path -LiteralPath $ConfigInfo.Directorio -PathType Container)) {
+        return $null
+    }
+
+    $Items = @(Get-ChildItem -LiteralPath $ConfigInfo.Directorio -Force -ErrorAction Stop)
+    if ($Items.Count -eq 0) { return $null }
+
+    $BackupRoot = Join-Path $HOME '.config\dotfiles\copias\yasb'
+    $BackupPath = Join-Path $BackupRoot (Get-Date -Format 'yyyyMMdd-HHmmss-fff')
+    New-Item -ItemType Directory -Path $BackupPath -Force | Out-Null
+
+    foreach ($Item in $Items) {
+        Copy-Item -LiteralPath $Item.FullName -Destination $BackupPath -Recurse -Force -ErrorAction Stop
+    }
+
+    $BackupPath
+}
+
+function Invoke-YasbAction {
+    param(
+        [Parameter(Mandatory)][ValidateSet('Instalar', 'Actualizar')][string]$Action,
+        [Parameter(Mandatory)]$Diagnosis
+    )
+
+    if (-not $Diagnosis.VersionObjetivo) {
+        throw 'No hay una versión estable v2 verificada para continuar.'
+    }
+
+    $Winget = Get-Command winget -CommandType Application -ErrorAction Stop |
+        Select-Object -First 1
+    $Version = $Diagnosis.VersionObjetivo.ToString()
+    $PackageId = $Diagnosis.Identificador
+
+    Write-Host ''
+    Write-Host "  Comprobando YASB $Version en WinGet..." -ForegroundColor Cyan
+    & $Winget.Source show --id $PackageId --exact --version $Version --source winget --accept-source-agreements --disable-interactivity *> $null
     if ($LASTEXITCODE -ne 0) {
-        throw "WinGet todavía no ofrece YASB $Version. Actualiza los orígenes con 'winget source update' y vuelve a intentarlo."
+        throw "WinGet no ofrece YASB $Version. No se ha modificado el equipo."
     }
-}
 
-function Invocar-WinGetYasb {
-    param(
-        [Parameter(Mandatory)][ValidateSet('install', 'upgrade')][string]$Operacion,
-        [Parameter(Mandatory)][string]$Winget,
-        [Parameter(Mandatory)][string]$Identificador,
-        [Parameter(Mandatory)][string]$Version
-    )
+    if ($Action -eq 'Actualizar') {
+        $Backup = Save-YasbConfigBackup -ConfigInfo $Diagnosis.Configuracion
+        if ($Backup) {
+            Write-Host "  ✓ Copia de seguridad: $Backup" -ForegroundColor Green
+        }
+        else {
+            Write-Host '  › No hay archivos de configuración que respaldar.' -ForegroundColor DarkGray
+        }
+    }
 
-    $Argumentos = @(
-        $Operacion,
-        '--id', $Identificador,
+    $Operation = if ($Action -eq 'Instalar') { 'install' } else { 'upgrade' }
+    $Arguments = @(
+        $Operation,
+        '--id', $PackageId,
         '--exact',
         '--version', $Version,
         '--source', 'winget',
@@ -174,132 +353,58 @@ function Invocar-WinGetYasb {
         '--disable-interactivity'
     )
 
-    Write-Host ''
-    Escribir-EstadoYasb -Tipo info -Mensaje "WinGet va a $Operacion YASB $Version."
-    Write-Host ''
+    Write-Host "  › $Action YASB v$($Diagnosis.VersionMayor) $Version..." -ForegroundColor Cyan
+    & $Winget.Source @Arguments
+    $ExitCode = $LASTEXITCODE
 
-    & $Winget @Argumentos
-    $Codigo = $LASTEXITCODE
-
-    if ($Codigo -ne 0) {
-        throw "WinGet no pudo $Operacion YASB $Version. Código: $Codigo."
+    if ($ExitCode -ne 0) {
+        throw "WinGet no pudo $Action YASB. Código: $ExitCode."
     }
+
+    $Final = Get-YasbInstalledInfo -Manifest $Diagnosis.Manifest
+    $FinalEntries = @($Final.Entradas)
+
+    if ($FinalEntries.Count -ne 1 -or -not $FinalEntries[0].Version -or $FinalEntries[0].Version -ne $Diagnosis.VersionObjetivo) {
+        throw "WinGet terminó, pero no se pudo verificar YASB $Version en el Registro de Windows."
+    }
+
+    Write-Host "  ✓ YASB $Version instalado y verificado." -ForegroundColor Green
 }
 
-function Gestionar-YasbV2 {
+function Confirm-YasbAction {
     param(
-        [Parameter(Mandatory)][string]$Raiz,
-        [switch]$InstalarSiFalta
+        [Parameter(Mandatory)][string]$Action,
+        [Parameter(Mandatory)]$Diagnosis
     )
 
-    if ($env:OS -ne 'Windows_NT') { throw 'YASB solo está disponible para Windows.' }
-
-    $Manifiesto = Obtener-ManifiestoYasb -Raiz $Raiz
-    $Identificador = [string]$Manifiesto.aplicacion.identificadorWinGet
-    $VersionMayor = [int]$Manifiesto.aplicacion.versionMayor
-    $Repositorio = [string]$Manifiesto.aplicacion.repositorioGitHub
-    $DirectorioConfiguracion = Obtener-DirectorioConfiguracionYasb -Manifiesto $Manifiesto
-    $Instalaciones = @(Obtener-InstalacionesYasb)
-
-    if ($Instalaciones.Count -gt 1) {
-        foreach ($Instalacion in $Instalaciones) {
-            Escribir-EstadoYasb -Tipo aviso -Mensaje "Instalación detectada: $($Instalacion.Nombre) $($Instalacion.VersionTexto) — $($Instalacion.Ubicacion)"
-        }
-        throw 'Se detectaron varias instalaciones de YASB. No se modificará ninguna hasta resolver la duplicidad.'
-    }
-
-    if ($Instalaciones.Count -eq 0 -and -not $InstalarSiFalta) {
-        Escribir-EstadoYasb -Tipo aviso -Mensaje 'YASB no está instalado. Se omite la actualización.'
-        return
-    }
-
-    if ($Instalaciones.Count -eq 1) {
-        $Instalacion = $Instalaciones[0]
-
-        if (-not $Instalacion.Version) {
-            throw "YASB está instalado, pero no se pudo interpretar su versión ('$($Instalacion.VersionTexto)'). No se intentará instalar otra copia."
-        }
-
-        if ($Instalacion.Version.Major -ne $VersionMayor) {
-            throw "Se detectó YASB $($Instalacion.VersionTexto). Este módulo administra exclusivamente YASB v$VersionMayor y no degradará ni reemplazará otra versión principal."
-        }
-    }
-
-    Escribir-EstadoYasb -Tipo info -Mensaje "Consultando la última versión estable de YASB v$VersionMayor..."
-    $UltimaVersion = Obtener-UltimaVersionYasb -Repositorio $Repositorio
-    $VersionObjetivo = $UltimaVersion.Version.ToString()
-
-    if ($Instalaciones.Count -eq 1) {
-        Escribir-EstadoYasb -Tipo ok -Mensaje "YASB v2 detectado: $($Instalacion.VersionTexto)"
-
-        if ($Instalacion.Version -eq $UltimaVersion.Version) {
-            Escribir-EstadoYasb -Tipo ok -Mensaje "YASB ya está actualizado a la versión $VersionObjetivo."
-            Escribir-EstadoYasb -Tipo info -Mensaje "Configuración conservada: $DirectorioConfiguracion"
-            return
-        }
-
-        if ($Instalacion.Version -gt $UltimaVersion.Version) {
-            Escribir-EstadoYasb -Tipo aviso -Mensaje "La instalación ($($Instalacion.VersionTexto)) es más reciente que la última versión estable v2 publicada ($VersionObjetivo). No se realizará un downgrade."
-            return
-        }
-
-        $Operacion = 'upgrade'
-        Escribir-EstadoYasb -Tipo info -Mensaje "Actualización disponible: $($Instalacion.VersionTexto) → $VersionObjetivo."
+    if ($Action -eq 'Instalar') {
+        $Question = "No se ha detectado YASB. ¿Quieres instalar YASB v$($Diagnosis.VersionObjetivo)?"
     }
     else {
-        $Operacion = 'install'
-        Escribir-EstadoYasb -Tipo info -Mensaje "YASB no está instalado. Se instalará la versión estable $VersionObjetivo."
-
-        if (Test-Path -LiteralPath $DirectorioConfiguracion -PathType Container) {
-            Escribir-EstadoYasb -Tipo ok -Mensaje "Se conservará la configuración existente: $DirectorioConfiguracion"
-        }
+        $Question = "Hay una actualización de YASB $($Diagnosis.VersionInstalada) a $($Diagnosis.VersionObjetivo). ¿Quieres actualizar?"
     }
 
-    $WingetComando = Get-Command winget -CommandType Application -ErrorAction SilentlyContinue |
-        Select-Object -First 1
-    if (-not $WingetComando) { throw 'WinGet no está disponible. Instala App Installer desde Microsoft Store.' }
+    while ($true) {
+        Write-Host '  ? ' -ForegroundColor Cyan -NoNewline
+        $Answer = (Read-Host "$Question [S/N]").Trim().ToLowerInvariant()
 
-    Comprobar-VersionWinGetYasb -Winget $WingetComando.Source -Identificador $Identificador -Version $VersionObjetivo
+        if ($Answer -in @('s', 'si', 'sí', 'y', 'yes')) { return $true }
+        if ($Answer -in @('n', 'no')) { return $false }
 
-    if ($Operacion -eq 'upgrade') {
-        $Copia = Respaldar-ConfiguracionYasb -Directorio $DirectorioConfiguracion
-        if ($Copia) {
-            Escribir-EstadoYasb -Tipo ok -Mensaje "Copia de seguridad de YASB creada: $Copia"
-        }
-        else {
-            Escribir-EstadoYasb -Tipo info -Mensaje 'No hay archivos de configuración que respaldar.'
-        }
-    }
-
-    Invocar-WinGetYasb -Operacion $Operacion -Winget $WingetComando.Source -Identificador $Identificador -Version $VersionObjetivo
-
-    $InstalacionFinal = @(Obtener-InstalacionesYasb)
-    if ($InstalacionFinal.Count -eq 1 -and $InstalacionFinal[0].Version -eq $UltimaVersion.Version) {
-        Escribir-EstadoYasb -Tipo ok -Mensaje "YASB $VersionObjetivo instalado y verificado."
-    }
-    elseif ($InstalacionFinal.Count -eq 0) {
-        Escribir-EstadoYasb -Tipo aviso -Mensaje 'WinGet terminó correctamente, pero no se encontró la entrada de instalación en el registro para verificar la versión.'
-    }
-    else {
-        throw "La verificación posterior no coincide con la versión solicitada ($VersionObjetivo)."
-    }
-
-    if (Test-Path -LiteralPath $DirectorioConfiguracion -PathType Container) {
-        Escribir-EstadoYasb -Tipo info -Mensaje "Configuración conservada en: $DirectorioConfiguracion"
-    }
-    else {
-        Escribir-EstadoYasb -Tipo info -Mensaje 'YASB creará su configuración inicial al abrirse por primera vez.'
+        Write-Host '  ! Responde S o N.' -ForegroundColor Yellow
     }
 }
 
-function Instalar-YasbV2 {
-    param([Parameter(Mandatory)][string]$Raiz)
+function Show-YasbFirstRunInfo {
+    param([Parameter(Mandatory)]$Diagnosis)
 
-    Gestionar-YasbV2 -Raiz $Raiz -InstalarSiFalta
-}
-
-function Actualizar-YasbV2 {
-    param([Parameter(Mandatory)][string]$Raiz)
-
-    Gestionar-YasbV2 -Raiz $Raiz
+    if ($Diagnosis.Configuracion.Estado -eq 'Sin configurar' -or $Diagnosis.Configuracion.Estado -eq 'Carpeta vacía') {
+        Write-Host '  › Todavía no hay configuración de YASB. El asistente inicial de YASB la creará al abrir la aplicación por primera vez.' -ForegroundColor DarkGray
+    }
+    elseif ($Diagnosis.Configuracion.Estado -eq 'Configuración incompleta') {
+        Write-Host '  ! La configuración existente parece incompleta. Se ha conservado sin modificar.' -ForegroundColor Yellow
+    }
+    else {
+        Write-Host '  ✓ La configuración existente se conserva.' -ForegroundColor Green
+    }
 }
