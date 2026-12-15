@@ -90,6 +90,12 @@ $HOME/.config/dotfiles/copias/yasb/<fecha>/
 
 La instalación inicial no modifica la carpeta de configuración.
 
+### Ciclo de vida de YASB durante una actualización
+
+Si YASB está abierto, arranque/modulos/yasb.ps1 resuelve la CLI oficial `yasbc.exe` mediante PATH, registro MSI, ruta del proceso o rutas de instalación habituales. Ejecuta `stop --silent`, espera a que termine y solo recurre a `stop --force --silent` si el cierre normal no funciona. No utiliza Stop-Process ni taskkill.
+
+Si no encuentra la CLI o el proceso no termina, cancela la actualización antes de ejecutar WinGet. El backup de configuración se realiza después del cierre. Al terminar —también si la actualización falla— intenta restaurar el estado previo: reinicia YASB solo si estaba abierto al comenzar. Si estaba cerrado, lo deja cerrado. La instalación inicial no inicia la aplicación automáticamente.
+
 ### Actualizador
 
 arranque/actualizar.ps1 administra únicamente YASB v2. Si no está instalado, informa y no instala. Si no hay actualización, no pregunta. Si hay una release v2 posterior, solicita confirmación antes de aplicar la actualización.

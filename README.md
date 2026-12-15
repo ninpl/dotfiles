@@ -101,6 +101,8 @@ YASB se gestiona mediante el manifiesto paquetes/yasb.json y el módulo arranque
 
 El módulo consulta las releases oficiales de amnweb/yasb, excluye borradores y versiones preliminares y selecciona la release estable más reciente de la rama 2.x. Antes de instalar o actualizar comprueba que WinGet ofrece exactamente esa versión. No cambia a YASB 3 ni realiza degradaciones.
 
+Durante una actualización, si YASB está abierto, el módulo lo cierra mediante su CLI oficial (`yasbc.exe stop --silent`). Si no responde, intenta `stop --force --silent`. Si no puede localizar la CLI o el proceso no termina, cancela la actualización. El backup se hace después del cierre para copiar los archivos sin que la aplicación los esté modificando. Al terminar, vuelve a abrir YASB solo si ya estaba abierto antes; si estaba cerrado, permanece cerrado. El instalador no usa `taskkill` ni finaliza el proceso directamente.
+
 El diagnóstico detecta la instalación MSI por su nombre registrado, YASB Reborn. Si encuentra varias instalaciones, una versión que no puede interpretar o un ejecutable/proceso no asociado a una instalación MSI reconocida, se detiene para evitar crear una copia duplicada.
 
 La configuración existente se conserva. Antes de actualizar, se crea una copia de seguridad fuera del repositorio en:
@@ -126,6 +128,7 @@ El actualizador solo administra YASB v2:
 ~~~
 
 Primero muestra el diagnóstico. Solo solicita confirmación cuando detecta una versión estable v2 posterior. Si YASB no está instalado, no lo instala; si ya está actualizado, no pregunta.
+Si YASB estaba activo, el actualizador restaura ese estado al finalizar; no inicia la aplicación cuando estaba cerrada.
 
 ### Validación
 

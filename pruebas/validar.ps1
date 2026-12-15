@@ -112,6 +112,36 @@ foreach ($TextoObligatorio in @('Get-YasbLatestRelease', 'Get-YasbInstalledInfo'
     }
 }
 
+$RequisitosCicloVida = @(
+    'Resolve-YasbCliPath',
+    'Wait-YasbProcessesStopped',
+    'Stop-YasbProcess',
+    'Start-YasbProcess',
+    'yasbc.exe',
+    '& $CliPath stop --silent',
+    '& $CliPath stop --force --silent',
+    '& $CliPath start --silent'
+)
+foreach ($Requisito in $RequisitosCicloVida) {
+    if (-not $ContenidoModuloYasb.Contains($Requisito)) {
+        Registrar-Error "El módulo YASB no implementa correctamente el ciclo de vida del proceso: $Requisito."
+    }
+}
+
+$PosicionDetencion = $ContenidoModuloYasb.LastIndexOf('Stop-YasbProcess -CliPath')
+$PosicionBackup = $ContenidoModuloYasb.LastIndexOf('$Backup = Save-YasbConfigBackup')
+$PosicionWinGet = $ContenidoModuloYasb.LastIndexOf('& $Winget.Source @Arguments')
+if ($PosicionDetencion -lt 0 -or $PosicionBackup -lt 0 -or $PosicionWinGet -lt 0 -or
+    -not ($PosicionDetencion -lt $PosicionBackup -and $PosicionBackup -lt $PosicionWinGet)) {
+    Registrar-Error 'La actualización debe detener YASB antes del backup y de ejecutar WinGet.'
+}
+if ($ContenidoModuloYasb -match '(?i)\bStop-Process\b|\btaskkill(?:\.exe)?\b') {
+    Registrar-Error 'El módulo YASB no debe finalizar el proceso directamente; debe utilizar yasbc.exe.'
+}
+if ($ContenidoModuloYasb -notmatch 'finally\s*\{[\s\S]*?Start-YasbProcess -CliPath') {
+    Registrar-Error 'La actualización debe intentar restaurar YASB si estaba activo antes de operar.'
+}
+
 $PatronComponentesInactivos = '(?i)Windows Terminal|Komorebi|WHKD|Oh My Posh|OhMyPosh|paquetes\\aplicaciones\.json|paquetes\\modulos-powershell\.json'
 foreach ($ArchivoActivo in @(
     (Join-Path $Raiz 'arranque/instalar.ps1'),

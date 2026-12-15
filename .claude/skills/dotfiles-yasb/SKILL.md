@@ -33,6 +33,20 @@ Archivos:
 - No cambies entre versiones principales ni hagas downgrade.
 - Comprueba que WinGet ofrece la versión exacta antes de operar.
 
+
+## Ciclo de vida del proceso
+
+Antes de actualizar, comprueba si el proceso YASB está activo.
+
+- Si está activo, localiza la CLI oficial `yasbc.exe` mediante el PATH, la ubicación MSI, la carpeta del ejecutable activo o las rutas de instalación habituales.
+- Ejecuta primero `yasbc.exe stop --silent` y espera a que desaparezca el proceso.
+- Si no se cierra, intenta `yasbc.exe stop --force --silent` y vuelve a comprobarlo.
+- No uses `Stop-Process`, `taskkill` ni cierres directos del proceso.
+- Si no se encuentra la CLI o YASB sigue activo, cancela la actualización sin ejecutar WinGet.
+- Realiza el backup después de detener YASB para copiar una configuración estable.
+- Tras la operación, vuelve a iniciar YASB únicamente si estaba activo antes. Intenta restaurar ese estado también si la actualización falla.
+- Si estaba cerrado antes de actualizar, debe permanecer cerrado. Una instalación nueva no inicia YASB automáticamente desde el instalador.
+
 ## Configuración y backups
 
 - No generes configuración por defecto desde dotfiles.

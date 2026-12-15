@@ -108,12 +108,12 @@ function Get-YasbInstalledInfo {
 
     $Command = Get-Command -Name 'yasb.exe', 'yasb' -CommandType Application -ErrorAction SilentlyContinue |
         Select-Object -First 1
-    $Process = Get-Process -Name 'yasb' -ErrorAction SilentlyContinue | Select-Object -First 1
+    $Processes = @(Get-Process -Name 'yasb' -ErrorAction SilentlyContinue)
 
     [PSCustomObject]@{
         Entradas         = $UniqueEntries
         ComandoDetectado = $Command
-        ProcesoDetectado = $Process
+        ProcesoDetectado = $Processes
     }
 }
 
@@ -313,6 +313,137 @@ function Save-YasbConfigBackup {
     $BackupPath
 }
 
+function Resolve-YasbCliPath {
+    param([Parameter(Mandatory)]$InstalledInfo)
+
+    $Candidates = [System.Collections.Generic.List[string]]::new()
+    $Command = Get-Command -Name 'yasbc.exe', 'yasbc' -CommandType Application -ErrorAction SilentlyContinue |
+        Select-Object -First 1
+
+    if ($Command -and $Command.Source) {
+        [void]$Candidates.Add([string]$Command.Source)
+    }
+
+    foreach ($Entry in @($InstalledInfo.Entradas)) {
+        if (-not [string]::IsNullOrWhiteSpace([string]$Entry.Ubicacion)) {
+            [void]$Candidates.Add((Join-Path $Entry.Ubicacion 'yasbc.exe'))
+        }
+    }
+
+    foreach ($Process in @($InstalledInfo.ProcesoDetectado)) {
+        if ($null -eq $Process) { continue }
+
+        try {
+            $ProcessPath = [string]$Process.Path
+        }
+        catch {
+            $ProcessPath = ''
+        }
+
+        if (-not [string]::IsNullOrWhiteSpace($ProcessPath)) {
+            $ProcessDirectory = Split-Path -Path $ProcessPath -Parent
+            if ($ProcessDirectory) {
+                [void]$Candidates.Add((Join-Path $ProcessDirectory 'yasbc.exe'))
+            }
+        }
+    }
+
+    if ($env:ProgramFiles) {
+        [void]$Candidates.Add((Join-Path $env:ProgramFiles 'YASB\yasbc.exe'))
+    }
+
+    $ProgramFilesX86 = [Environment]::GetEnvironmentVariable('ProgramFiles(x86)')
+    if ($ProgramFilesX86) {
+        [void]$Candidates.Add((Join-Path $ProgramFilesX86 'YASB\yasbc.exe'))
+    }
+
+    if ($env:LOCALAPPDATA) {
+        [void]$Candidates.Add((Join-Path $env:LOCALAPPDATA 'Programs\YASB\yasbc.exe'))
+    }
+
+    foreach ($Candidate in ($Candidates | Select-Object -Unique)) {
+        if (Test-Path -LiteralPath $Candidate -PathType Leaf) {
+            return (Resolve-Path -LiteralPath $Candidate).Path
+        }
+    }
+
+    return $null
+}
+
+function Wait-YasbProcessesStopped {
+    param([int]$TimeoutSeconds = 15)
+
+    $Deadline = [datetime]::UtcNow.AddSeconds($TimeoutSeconds)
+    do {
+        $Processes = @(Get-Process -Name 'yasb' -ErrorAction SilentlyContinue)
+        if ($Processes.Count -eq 0) {
+            return $true
+        }
+
+        Start-Sleep -Milliseconds 250
+    } while ([datetime]::UtcNow -lt $Deadline)
+
+    return $false
+}
+
+function Stop-YasbProcess {
+    param([Parameter(Mandatory)][string]$CliPath)
+
+    if (-not (Test-Path -LiteralPath $CliPath -PathType Leaf)) {
+        throw "No se encuentra la CLI oficial de YASB: $CliPath"
+    }
+
+    Write-Host '  › Cerrando YASB mediante su CLI oficial...' -ForegroundColor Cyan
+    & $CliPath stop --silent *> $null
+    $GracefulExitCode = $LASTEXITCODE
+
+    if (Wait-YasbProcessesStopped) {
+        Write-Host '  ✓ YASB se ha cerrado correctamente.' -ForegroundColor Green
+        return
+    }
+
+    Write-Host '  ! YASB no respondió al cierre normal. Se intentará el cierre forzado de su CLI...' -ForegroundColor Yellow
+    & $CliPath stop --force --silent *> $null
+    $ForceExitCode = $LASTEXITCODE
+
+    if (Wait-YasbProcessesStopped) {
+        Write-Host '  ✓ YASB se ha cerrado mediante la opción force de su CLI.' -ForegroundColor Green
+        return
+    }
+
+    throw "No se pudo cerrar YASB. Códigos CLI: stop=$GracefulExitCode; stop --force=$ForceExitCode. La actualización se ha cancelado."
+}
+
+function Start-YasbProcess {
+    param(
+        [Parameter(Mandatory)][string]$CliPath,
+        [int]$TimeoutSeconds = 15
+    )
+
+    if (@(Get-Process -Name 'yasb' -ErrorAction SilentlyContinue).Count -gt 0) {
+        return $true
+    }
+
+    if (-not (Test-Path -LiteralPath $CliPath -PathType Leaf)) {
+        return $false
+    }
+
+    & $CliPath start --silent *> $null
+    $ExitCode = $LASTEXITCODE
+    $Deadline = [datetime]::UtcNow.AddSeconds($TimeoutSeconds)
+
+    do {
+        if (@(Get-Process -Name 'yasb' -ErrorAction SilentlyContinue).Count -gt 0) {
+            return $true
+        }
+
+        Start-Sleep -Milliseconds 250
+    } while ([datetime]::UtcNow -lt $Deadline)
+
+    Write-Warning "La CLI no ha iniciado el proceso YASB. Código de salida: $ExitCode."
+    return $false
+}
+
 function Invoke-YasbAction {
     param(
         [Parameter(Mandatory)][ValidateSet('Instalar', 'Actualizar')][string]$Action,
@@ -327,6 +458,8 @@ function Invoke-YasbAction {
         Select-Object -First 1
     $Version = $Diagnosis.VersionObjetivo.ToString()
     $PackageId = $Diagnosis.Identificador
+    $WasRunning = $false
+    $InitialCliPath = $null
 
     Write-Host ''
     Write-Host "  Comprobando YASB $Version en WinGet..." -ForegroundColor Cyan
@@ -336,44 +469,93 @@ function Invoke-YasbAction {
     }
 
     if ($Action -eq 'Actualizar') {
-        $Backup = Save-YasbConfigBackup -ConfigInfo $Diagnosis.Configuracion
-        if ($Backup) {
-            Write-Host "  ✓ Copia de seguridad: $Backup" -ForegroundColor Green
+        $InstalledInfo = Get-YasbInstalledInfo -Manifest $Diagnosis.Manifest
+        $WasRunning = @($InstalledInfo.ProcesoDetectado).Count -gt 0
+
+        if ($WasRunning) {
+            $InitialCliPath = Resolve-YasbCliPath -InstalledInfo $InstalledInfo
+            if (-not $InitialCliPath) {
+                throw 'YASB está activo, pero no se ha encontrado yasbc.exe. No se actualizará mientras el proceso siga abierto.'
+            }
         }
-        else {
-            Write-Host '  › No hay archivos de configuración que respaldar.' -ForegroundColor DarkGray
+    }
+
+    try {
+        if ($Action -eq 'Actualizar') {
+            if ($WasRunning) {
+                Stop-YasbProcess -CliPath $InitialCliPath
+            }
+
+            $Backup = Save-YasbConfigBackup -ConfigInfo $Diagnosis.Configuracion
+            if ($Backup) {
+                Write-Host "  ✓ Copia de seguridad: $Backup" -ForegroundColor Green
+            }
+            else {
+                Write-Host '  › No hay archivos de configuración que respaldar.' -ForegroundColor DarkGray
+            }
+        }
+
+        $Operation = if ($Action -eq 'Instalar') { 'install' } else { 'upgrade' }
+        $Arguments = @(
+            $Operation,
+            '--id', $PackageId,
+            '--exact',
+            '--version', $Version,
+            '--source', 'winget',
+            '--silent',
+            '--accept-package-agreements',
+            '--accept-source-agreements',
+            '--disable-interactivity'
+        )
+
+        Write-Host "  › $Action YASB v$($Diagnosis.VersionMayor) $Version..." -ForegroundColor Cyan
+        & $Winget.Source @Arguments
+        $ExitCode = $LASTEXITCODE
+
+        if ($ExitCode -ne 0) {
+            throw "WinGet no pudo $Action YASB. Código: $ExitCode."
+        }
+
+        $Final = Get-YasbInstalledInfo -Manifest $Diagnosis.Manifest
+        $FinalEntries = @($Final.Entradas)
+
+        if ($FinalEntries.Count -ne 1 -or -not $FinalEntries[0].Version -or $FinalEntries[0].Version -ne $Diagnosis.VersionObjetivo) {
+            throw "WinGet terminó, pero no se pudo verificar YASB $Version en el Registro de Windows."
+        }
+
+        Write-Host "  ✓ YASB $Version instalado y verificado." -ForegroundColor Green
+    }
+    finally {
+        if ($WasRunning) {
+            try {
+                $ActiveProcesses = @(Get-Process -Name 'yasb' -ErrorAction SilentlyContinue)
+
+                if ($ActiveProcesses.Count -eq 0) {
+                    $UpdatedInfo = Get-YasbInstalledInfo -Manifest $Diagnosis.Manifest
+                    $RestartCliPath = Resolve-YasbCliPath -InstalledInfo $UpdatedInfo
+
+                    if (-not $RestartCliPath) {
+                        $RestartCliPath = $InitialCliPath
+                    }
+
+                    if ($RestartCliPath -and (Test-Path -LiteralPath $RestartCliPath -PathType Leaf)) {
+                        if (Start-YasbProcess -CliPath $RestartCliPath) {
+                            Write-Host '  ✓ YASB se ha iniciado de nuevo; estaba activo antes de la actualización.' -ForegroundColor Green
+                        }
+                        else {
+                            Write-Warning 'La actualización terminó, pero YASB no pudo volver a iniciarse automáticamente.'
+                        }
+                    }
+                    else {
+                        Write-Warning 'La actualización terminó, pero no se ha encontrado la CLI para volver a iniciar YASB.'
+                    }
+                }
+            }
+            catch {
+                Write-Warning "No se pudo restaurar el estado inicial de YASB: $($_.Exception.Message)"
+            }
         }
     }
-
-    $Operation = if ($Action -eq 'Instalar') { 'install' } else { 'upgrade' }
-    $Arguments = @(
-        $Operation,
-        '--id', $PackageId,
-        '--exact',
-        '--version', $Version,
-        '--source', 'winget',
-        '--silent',
-        '--accept-package-agreements',
-        '--accept-source-agreements',
-        '--disable-interactivity'
-    )
-
-    Write-Host "  › $Action YASB v$($Diagnosis.VersionMayor) $Version..." -ForegroundColor Cyan
-    & $Winget.Source @Arguments
-    $ExitCode = $LASTEXITCODE
-
-    if ($ExitCode -ne 0) {
-        throw "WinGet no pudo $Action YASB. Código: $ExitCode."
-    }
-
-    $Final = Get-YasbInstalledInfo -Manifest $Diagnosis.Manifest
-    $FinalEntries = @($Final.Entradas)
-
-    if ($FinalEntries.Count -ne 1 -or -not $FinalEntries[0].Version -or $FinalEntries[0].Version -ne $Diagnosis.VersionObjetivo) {
-        throw "WinGet terminó, pero no se pudo verificar YASB $Version en el Registro de Windows."
-    }
-
-    Write-Host "  ✓ YASB $Version instalado y verificado." -ForegroundColor Green
 }
 
 function Confirm-YasbAction {

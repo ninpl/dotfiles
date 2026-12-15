@@ -56,6 +56,9 @@ Las skills antiguas de componentes que todavía no forman parte del instalador s
 - Detecta la instalación existente antes de instalar. Si la detección es ambigua, la versión no se puede interpretar o aparece una instalación no registrada, detente en lugar de crear una copia duplicada.
 - No reemplaces ni generes archivos de configuración YASB mientras el repositorio no contenga una configuración propia aprobada.
 - Antes de actualizar YASB, respalda la configuración existente. No borres copias anteriores.
+- Antes de actualizar, si YASB está activo, detenlo con `yasbc.exe stop --silent`; espera a que termine y usa `stop --force --silent` solo como fallback. Si la CLI no está disponible o el proceso no termina, cancela la actualización.
+- Realiza el backup después de detener el proceso. Al finalizar, reinicia YASB únicamente si estaba activo antes; intenta restaurarlo también cuando la actualización falle. No uses `Stop-Process` ni `taskkill`.
+- Una instalación nueva o una actualización de YASB que estaba cerrado no debe iniciar la aplicación automáticamente.
 - No uses winget upgrade --all ni actualices programas ajenos al módulo activo.
 - No ejecutes instaladores ni actualizadores durante validaciones, builds o workflows.
 - No ejecutes una instalación real en el equipo personal sin que la tarea lo solicite.
