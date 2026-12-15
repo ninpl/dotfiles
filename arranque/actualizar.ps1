@@ -2,33 +2,56 @@
 [CmdletBinding()]
 param()
 
-$ErrorActionPreference = 'Continue'
+$ErrorActionPreference = 'Stop'
 $Raiz = Split-Path -Parent $PSScriptRoot
-$Errores = 0
 . (Join-Path $PSScriptRoot 'modulos\yasb.ps1')
 
-if (-not (Get-Command winget -ErrorAction SilentlyContinue)) { throw 'WinGet no está disponible.' }
-$Manifiesto = Get-Content -LiteralPath (Join-Path $Raiz 'paquetes\aplicaciones.json') -Raw | ConvertFrom-Json
-foreach ($Aplicacion in $Manifiesto.aplicaciones) {
-    Write-Host "`n[INFO] Actualizando $($Aplicacion.nombre)..."
-    & winget upgrade --id $Aplicacion.id --exact --source winget --accept-package-agreements --accept-source-agreements
-    if ($LASTEXITCODE -ne 0) { Write-Warning "No se pudo actualizar $($Aplicacion.id). Puede no estar instalado o no tener una actualización disponible."; $Errores++ }
+function Confirmar-Actualizacion {
+    while ($true) {
+        Write-Host '  ? ' -ForegroundColor Cyan -NoNewline
+        $Answer = (Read-Host '¿Quieres aplicar esta actualización? [S/N]').Trim().ToLowerInvariant()
+
+        if ($Answer -in @('s', 'si', 'sí', 'y', 'yes')) { return $true }
+        if ($Answer -in @('n', 'no')) { return $false }
+
+        Write-Host '  ! Responde S o N.' -ForegroundColor Yellow
+    }
 }
 
 try {
-    Actualizar-YasbV2 -Raiz $Raiz
+    Write-Host ''
+    Write-Host '  NINEPLUS / DOTFILES :: ACTUALIZACIÓN' -ForegroundColor Cyan
+    Write-Host '  Analizando el estado de YASB v2...' -ForegroundColor DarkGray
+
+    $Diagnostico = Get-YasbDiagnosis -Root $Raiz
+    Show-YasbDiagnosis -Diagnosis $Diagnostico
+
+    if ($Diagnostico.Accion -eq 'Actualizar') {
+        if (Confirmar-Actualizacion) {
+            Invoke-YasbAction -Action 'Actualizar' -Diagnosis $Diagnostico
+        }
+        else {
+            Write-Host '  ! Actualización omitida.' -ForegroundColor Yellow
+        }
+    }
+    elseif ($Diagnostico.Accion -eq 'Instalar') {
+        Write-Host '  › YASB no está instalado. Este script solo actualiza instalaciones existentes; usa iniciar.ps1 para instalarlo.' -ForegroundColor DarkGray
+    }
+    elseif ($Diagnostico.Bloqueo) {
+        Write-Host "  ! $($Diagnostico.Bloqueo)" -ForegroundColor Yellow
+        exit 1
+    }
+    else {
+        Write-Host '  ✓ YASB no necesita actualización.' -ForegroundColor Green
+    }
+
+    Write-Host ''
+    Write-Host '  Proceso finalizado.' -ForegroundColor Cyan
+    exit 0
 }
 catch {
-    Write-Warning "No se pudo actualizar YASB v2: $($_.Exception.Message)"
-    $Errores++
+    Write-Host ''
+    Write-Host "  × $($_.Exception.Message)" -ForegroundColor Red
+    Write-Host ''
+    exit 1
 }
-
-$ManifiestoModulos = Get-Content -LiteralPath (Join-Path $Raiz 'paquetes\modulos-powershell.json') -Raw | ConvertFrom-Json
-foreach ($Modulo in $ManifiestoModulos.modulos) {
-    if (-not (Get-Module -ListAvailable -Name $Modulo.nombre)) { Write-Host "[OMITIDO] $($Modulo.nombre) no está instalado."; continue }
-    try { Update-Module -Name $Modulo.nombre -Force -ErrorAction Stop; Write-Host "[OK] Módulo actualizado: $($Modulo.nombre)" -ForegroundColor Green }
-    catch { Write-Warning "No se pudo actualizar $($Modulo.nombre): $($_.Exception.Message)"; $Errores++ }
-}
-
-if ($Errores -gt 0) { Write-Warning "Actualización terminada con $Errores incidencias."; exit 1 }
-Write-Host "`nActualización finalizada." -ForegroundColor Cyan
