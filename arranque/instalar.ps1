@@ -230,6 +230,10 @@ else {
 
     if ($Modo -eq 'Total') {
         $Seleccionados = $ComponentesDisponibles
+        $VersionYasb = Seleccionar-VersionYasb
+        if ($null -eq $VersionYasb -or $VersionYasb -ne 2) {
+            $Seleccionados = @($Seleccionados | Where-Object { $_ -ne 'YASB' })
+        }
     }
     else {
         $Preguntas = @(
