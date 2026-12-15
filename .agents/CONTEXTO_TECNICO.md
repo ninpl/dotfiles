@@ -21,10 +21,12 @@ Este documento describe lo que existe en el repositorio. No convierte las ideas 
 - `.claude/skills/`: copias de las skills para Claude; deben ser idénticas a `.agents/skills/`.
 - `.github/workflows/validar.yml`: validación automática en Windows.
 - `iniciar.ps1`: punto de entrada del repositorio; prepara PowerShell 7 mediante WinGet.
-- `arranque/instalar.ps1`: instalador interactivo y selectivo.
+- `arranque/instalar.ps1`: asistente interactivo Total/Parcial y motor de instalación selectiva.
+- `arranque/modulos/yasb.ps1`: detección, instalación y actualización específicas de YASB v2.
 - `arranque/actualizar.ps1`: actualización limitada a aplicaciones y módulos declarados.
 - `arranque/iniciar-komorebi.ps1`: inicio manual de Komorebi.
-- `paquetes/aplicaciones.json`: identificadores WinGet.
+- `paquetes/aplicaciones.json`: identificadores WinGet de aplicaciones generales.
+- `paquetes/yasb.json`: identificador WinGet, repositorio, rama mayor y ubicación de configuración de YASB.
 - `paquetes/modulos-powershell.json`: módulos PowerShell de PSGallery.
 - `paquetes/fuentes.json`: tipografías e instrucciones de instalación manual.
 - `pruebas/validar.ps1`: comprobaciones estáticas y de integridad del repositorio.
@@ -64,28 +66,35 @@ El manifiesto no fija versiones. El instalador utiliza `winget list` para detect
 
 ### Punto de entrada
 
-`iniciar.ps1` es el primer paso del sistema. Está diseñado para ejecutarse desde Windows PowerShell 5.1, comprueba WinGet y detecta PowerShell 7. Si falta, instala la versión estable disponible; si existe, consulta si WinGet ofrece una actualización. El código de WinGet `-1978335212` se interpreta como ausencia de actualizaciones aplicables, no como fallo fatal. Este script prepara el entorno de ejecución, pero todavía no instala las configuraciones ni los demás componentes.
-
-Después de preparar PowerShell 7, el usuario ejecuta `arranque/instalar.ps1` para seleccionar las configuraciones y aplicaciones.
+`iniciar.ps1` es el primer paso del sistema. Está diseñado para ejecutarse desde Windows PowerShell 5.1, comprueba WinGet y detecta PowerShell 7. Si falta, instala la versión estable disponible; si existe, consulta si WinGet ofrece una actualización. El código de WinGet `-1978335212` se interpreta como ausencia de actualizaciones aplicables, no como fallo fatal. Cuando PowerShell 7 queda disponible, iniciar.ps1 ejecuta arranque/instalar.ps1 usando el ejecutable pwsh detectado. El instalador pregunta el modo Total o Parcial: Total procesa todos los componentes; Parcial pregunta individualmente por aplicaciones, perfiles y herramientas. Si se acepta YASB, pregunta la versión principal: v2 está implementada y v3 se omite sin cambios.
 
 ### Selección
 
-`arranque/instalar.ps1` acepta los componentes `PowerShell`, `Terminal`, `Komorebi`, `OhMyPosh` y `Aplicaciones`, además del parámetro `-Todo`. Sin parámetros muestra un menú interactivo.
+`arranque/instalar.ps1` acepta los componentes `PowerShell`, `Terminal`, `Komorebi`, `OhMyPosh`, `Aplicaciones` y `YASB`, además del parámetro `-Todo`. Sin parámetros pregunta Total/Parcial. El modo Parcial hace una pregunta Sí/No por componente; el modo Total selecciona todos.
 
 - `PowerShell`: copia el perfil al destino `$PROFILE.CurrentUserCurrentHost`, instala módulos declarados y crea una plantilla local de perfil si no existe.
 - `Terminal`: detecta la ubicación habitual de `settings.json` en la instalación empaquetada o desempaquetada y copia la configuración compartida.
 - `Komorebi`: copia la configuración principal y generada, instala el archivo `whkdrc` y configura `KOMOREBI_CONFIG_HOME` para el usuario.
 - `OhMyPosh`: copia el tema a `$HOME/.config/dotfiles/oh-my-posh/n9p.omp.json`.
-- `Aplicaciones`: instala las aplicaciones que falten según WinGet y el manifiesto.
-- `-Todo`: ejecuta todas las opciones. No usarlo salvo petición explícita de instalación completa.
+- `Aplicaciones`: instala las aplicaciones que falten según WinGet y paquetes/aplicaciones.json.
+- `YASB`: administra exclusivamente YASB v2 mediante arranque/modulos/yasb.ps1.
+- `-Todo`: ejecuta todas las opciones sin preguntas. En el asistente interactivo Total selecciona todos los componentes.
 
 El instalador crea una copia con marca temporal antes de reemplazar un archivo diferente. Si el origen y destino ya tienen el mismo hash, no lo copia de nuevo.
 
 ### Actualización
 
-`arranque/actualizar.ps1` intenta actualizar las aplicaciones del manifiesto mediante WinGet y los módulos PowerShell ya instalados mediante `Update-Module`. No equivale a actualizar el sistema completo. Si una aplicación no está instalada o no tiene actualización, WinGet puede devolver un código distinto de cero; revisa el resultado por elemento.
+`arranque/actualizar.ps1` intenta actualizar las aplicaciones del manifiesto mediante WinGet, YASB v2 mediante su módulo específico y los módulos PowerShell ya instalados mediante `Update-Module`. No equivale a actualizar el sistema completo. Si una aplicación no está instalada o no tiene actualización, WinGet puede devolver un código distinto de cero; revisa el resultado por elemento.
 
-### Inicio de Komorebi
+#### YASB v2
+
+paquetes/yasb.json declara el paquete WinGet AmN.yasb, el repositorio amnweb/yasb, la rama mayor 2 y la ubicación predeterminada de configuración .config/yasb. El módulo consulta la API de releases de GitHub, filtra versiones estables 2.x (excluye borradores y prereleases), comprueba que WinGet ofrece esa versión exacta y evita downgrades o cambios entre versiones principales. La instalación existente se detecta mediante las entradas de desinstalación del Registro de Windows; si detecta varias entradas o no puede interpretar la versión, se detiene para evitar duplicados.
+
+Antes de actualizar una instalación v2, respalda el contenido existente de la carpeta de configuración en $HOME/.config/dotfiles/copias/yasb/. La instalación inicial no sobrescribe una carpeta de configuración existente. No hay todavía configuración YASB versionada en windows/yasb/; el módulo administra el programa y conserva la configuración local, pero no aplica temas ni archivos config.yaml del repositorio.
+
+Limitación de detección: el inventario actual del módulo se basa en las entradas de desinstalación de Windows. Instalaciones portables o gestionadas por otros mecanismos que no registren esa entrada necesitan ampliar la detección antes de poder garantizar que no se duplique la aplicación.
+
+## Inicio de Komorebi
 
 `arranque/iniciar-komorebi.ps1` establece `KOMOREBI_CONFIG_HOME` en `$HOME/.config/komorebi`, comprueba si el proceso ya está activo y ejecuta `komorebic start --await-configuration` cuando corresponde. El perfil de PowerShell no inicia Komorebi automáticamente.
 
@@ -127,7 +136,9 @@ Una validación verde no demuestra que WinGet, PSGallery o las aplicaciones exte
 
 - No hay todavía configuración Linux versionada.
 - Las fuentes se instalan manualmente.
-- Las aplicaciones usan versiones disponibles en WinGet, no versiones fijadas.
+- YASB v2 se instala y actualiza, pero todavía no tiene una configuración versionada en windows/yasb/.
+- La detección de YASB solo contempla instalaciones registradas en el Registro de Windows.
+- Las aplicaciones generales usan versiones disponibles en WinGet, no versiones fijadas; YASB se restringe a la rama estable 2.x y consulta la última release correspondiente.
 - El instalador no realiza una prueba integral sobre una máquina Windows limpia.
 - La CI comprueba estructura, sintaxis y coherencia, no ejecuta operaciones de instalación ni actualiza programas.
 - No hay un sistema de restauración automatizada de copias de seguridad; las copias se conservan para recuperación manual.
