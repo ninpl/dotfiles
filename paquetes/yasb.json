@@ -1,0 +1,11 @@
+{
+  "descripcion": "YASB v2. Se mantiene en la rama mayor 2.x para evitar migraciones accidentales a YASB 3.",
+  "aplicacion": {
+    "nombre": "YASB",
+    "identificadorWinGet": "AmN.yasb",
+    "repositorioGitHub": "amnweb/yasb",
+    "versionMayor": 2,
+    "directorioConfiguracion": ".config/yasb",
+    "variableDirectorioConfiguracion": "YASB_CONFIG_HOME"
+  }
+}
