@@ -6,13 +6,15 @@ description: Mantener la estructura, las convenciones y las responsabilidades re
 # Arquitectura de dotfiles
 
 ## Estructura vigente
-El repositorio usa `iniciar.ps1` en la raíz como punto de entrada inicial para preparar PowerShell 7. `arranque/` contiene el instalador y el actualizador de componentes; `paquetes/` declara aplicaciones, módulos y fuentes; `pruebas/` valida la coherencia; `windows/` contiene configuraciones por herramienta.
+El repositorio usa `iniciar.ps1` en la raíz como punto de entrada obligatorio: prepara PowerShell 7 y abre el asistente. `arranque/` contiene el instalador Total/Parcial, el actualizador y módulos específicos; `paquetes/` declara aplicaciones, módulos y fuentes; `pruebas/` valida la coherencia; `windows/` contiene configuraciones por herramienta.
 
 Las instrucciones viven en `AGENTS.md`, `CLAUDE.md` y `.github/copilot-instructions.md`. El contexto técnico está en `.agents/CONTEXTO_TECNICO.md`. Las skills originales viven en `.agents/skills/` y sus copias de Claude en `.claude/skills/`.
 
 ## Reglas de organización
 - Usa nombres de carpetas en español para las nuevas áreas del repositorio: `arranque`, `paquetes`, `pruebas`.
 - Agrupa configuraciones por sistema y aplicación; no mezcles perfiles, manifiestos y scripts de instalación.
+- Cada módulo con ciclo de vida propio puede tener un script en `arranque/modulos/` y un manifiesto propio en `paquetes/`.
+- YASB se administra actualmente como módulo independiente y queda limitado a v2.
 - No crees carpetas `linux/` ni declares soporte Linux hasta que existan configuraciones y procedimientos verificables.
 - Conserva rutas y nombres de archivos que tengan consumidores en scripts, documentación o herramientas externas.
 - Evita crear capas, generadores o abstracciones para una tarea que pueda resolverse manteniendo el patrón actual.
