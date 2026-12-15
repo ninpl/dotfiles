@@ -48,7 +48,7 @@ function Obtener-UltimaVersionYasb {
 
     $Candidatas = foreach ($Release in @($Versiones)) {
         if ($Release.draft -or $Release.prerelease) { continue }
-        if ($Release.tag_name -notmatch '^v?(?<version>2\.\d+\.\d+(?:\.\d+)?)$') { continue }
+        if ($Release.tag_name -notmatch '^v?(?<version>2\.\d+\.\d+)$') { continue }
 
         try {
             [PSCustomObject]@{
@@ -63,7 +63,7 @@ function Obtener-UltimaVersionYasb {
 
     $Ultima = $Candidatas | Sort-Object -Property Version -Descending | Select-Object -First 1
     if (-not $Ultima) {
-        throw "GitHub no publicó una versión estable válida para YASB $($script:ManifiestoYasb.aplicacion.versionMayor).x."
+        throw 'GitHub no publicó una versión estable válida para YASB 2.x.'
     }
 
     $Ultima
@@ -85,18 +85,18 @@ function Obtener-InstalacionesYasb {
             if ($Nombre -notmatch '(?i)^(YASB|Yet Another Status Bar)(?:\s|$)') { continue }
 
             $VersionTexto = [string]$Entrada.DisplayVersion
-            $Coincidencia = [regex]::Match($VersionTexto, '\d+(?:\.\d+){1,3}')
+            $Coincidencia = [regex]::Match($VersionTexto, '\d+\.\d+\.\d+')
             $Version = $null
             if ($Coincidencia.Success) {
                 try { $Version = [version]$Coincidencia.Value } catch {}
             }
 
             $Encontradas.Add([PSCustomObject]@{
-                Nombre          = $Nombre
-                VersionTexto    = $VersionTexto
-                Version         = $Version
-                Ubicacion       = [string]$Entrada.InstallLocation
-                ClaveRegistro   = [string]$Entrada.PSPath
+                Nombre        = $Nombre
+                VersionTexto  = $VersionTexto
+                Version       = $Version
+                Ubicacion     = [string]$Entrada.InstallLocation
+                ClaveRegistro = [string]$Entrada.PSPath
             })
         }
     }
@@ -199,15 +199,6 @@ function Gestionar-YasbV2 {
     $VersionMayor = [int]$Manifiesto.aplicacion.versionMayor
     $Repositorio = [string]$Manifiesto.aplicacion.repositorioGitHub
     $DirectorioConfiguracion = Obtener-DirectorioConfiguracionYasb -Manifiesto $Manifiesto
-
-    $WingetComando = Get-Command winget -CommandType Application -ErrorAction SilentlyContinue |
-        Select-Object -First 1
-    if (-not $WingetComando) { throw 'WinGet no está disponible. Instala App Installer desde Microsoft Store.' }
-
-    Escribir-EstadoYasb -Tipo info -Mensaje 'Consultando la última versión estable de YASB v2...'
-    $UltimaVersion = Obtener-UltimaVersionYasb -Repositorio $Repositorio
-    $VersionObjetivo = $UltimaVersion.Version.ToString()
-
     $Instalaciones = @(Obtener-InstalacionesYasb)
 
     if ($Instalaciones.Count -gt 1) {
@@ -217,7 +208,11 @@ function Gestionar-YasbV2 {
         throw 'Se detectaron varias instalaciones de YASB. No se modificará ninguna hasta resolver la duplicidad.'
     }
 
-    $Operacion = 'install'
+    if ($Instalaciones.Count -eq 0 -and -not $InstalarSiFalta) {
+        Escribir-EstadoYasb -Tipo aviso -Mensaje 'YASB no está instalado. Se omite la actualización.'
+        return
+    }
+
     if ($Instalaciones.Count -eq 1) {
         $Instalacion = $Instalaciones[0]
 
@@ -228,7 +223,13 @@ function Gestionar-YasbV2 {
         if ($Instalacion.Version.Major -ne $VersionMayor) {
             throw "Se detectó YASB $($Instalacion.VersionTexto). Este módulo administra exclusivamente YASB v$VersionMayor y no degradará ni reemplazará otra versión principal."
         }
+    }
 
+    Escribir-EstadoYasb -Tipo info -Mensaje "Consultando la última versión estable de YASB v$VersionMayor..."
+    $UltimaVersion = Obtener-UltimaVersionYasb -Repositorio $Repositorio
+    $VersionObjetivo = $UltimaVersion.Version.ToString()
+
+    if ($Instalaciones.Count -eq 1) {
         Escribir-EstadoYasb -Tipo ok -Mensaje "YASB v2 detectado: $($Instalacion.VersionTexto)"
 
         if ($Instalacion.Version -eq $UltimaVersion.Version) {
@@ -246,13 +247,17 @@ function Gestionar-YasbV2 {
         Escribir-EstadoYasb -Tipo info -Mensaje "Actualización disponible: $($Instalacion.VersionTexto) → $VersionObjetivo."
     }
     else {
-        if (-not $InstalarSiFalta) {
-            Escribir-EstadoYasb -Tipo aviso -Mensaje 'YASB no está instalado. Se omite la actualización.'
-            return
-        }
-
+        $Operacion = 'install'
         Escribir-EstadoYasb -Tipo info -Mensaje "YASB no está instalado. Se instalará la versión estable $VersionObjetivo."
+
+        if (Test-Path -LiteralPath $DirectorioConfiguracion -PathType Container) {
+            Escribir-EstadoYasb -Tipo ok -Mensaje "Se conservará la configuración existente: $DirectorioConfiguracion"
+        }
     }
+
+    $WingetComando = Get-Command winget -CommandType Application -ErrorAction SilentlyContinue |
+        Select-Object -First 1
+    if (-not $WingetComando) { throw 'WinGet no está disponible. Instala App Installer desde Microsoft Store.' }
 
     Comprobar-VersionWinGetYasb -Winget $WingetComando.Source -Identificador $Identificador -Version $VersionObjetivo
 
@@ -264,9 +269,6 @@ function Gestionar-YasbV2 {
         else {
             Escribir-EstadoYasb -Tipo info -Mensaje 'No hay archivos de configuración que respaldar.'
         }
-    }
-    elseif (Test-Path -LiteralPath $DirectorioConfiguracion -PathType Container) {
-        Escribir-EstadoYasb -Tipo ok -Mensaje "Se conservará la configuración existente: $DirectorioConfiguracion"
     }
 
     Invocar-WinGetYasb -Operacion $Operacion -Winget $WingetComando.Source -Identificador $Identificador -Version $VersionObjetivo
