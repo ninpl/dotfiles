@@ -4,73 +4,82 @@
 
 Antes de realizar cualquier trabajo:
 
-1. Lee `README.md` para conocer el propósito y los procedimientos públicos del repositorio. Conserva su composición visual y sus apartados; no lo sustituyas por una plantilla.
-2. Lee `.agents/CONTEXTO_TECNICO.md` para conocer la estructura, los componentes, las rutas de instalación y las limitaciones reales.
-3. Identifica las skills relevantes de `.agents/skills/` y lee sus archivos `SKILL.md` completos. Si trabajas con Claude, utiliza las copias de `.claude/skills/` y mantenlas sincronizadas.
+1. Lee README.md para conocer el propósito y los procedimientos públicos del repositorio. Conserva su composición visual y sus apartados.
+2. Lee .agents/CONTEXTO_TECNICO.md para conocer la estructura y el alcance realmente activo.
+3. Identifica las skills relevantes de .agents/skills/ y lee sus archivos SKILL.md completos. Si trabajas con Claude, utiliza las copias de .claude/skills/ y mantenlas sincronizadas.
 4. Inspecciona los archivos, manifiestos, scripts y workflows afectados antes de modificarlos.
 
 ## Identidad y alcance
 
-`ninpl/dotfiles` contiene configuraciones personales para reproducir un entorno de trabajo. La implementación versionada actual prepara PowerShell 7 y permite instalar o configurar componentes de Windows: PowerShell, Windows Terminal, Oh My Posh, Komorebi, WHKD, aplicaciones declaradas y YASB v2. El README conserva referencias a herramientas Linux, pero todavía no hay configuraciones ni instalador Linux en el repositorio.
+ninpl/dotfiles es un repositorio personal para reproducir y mantener un entorno Windows de forma controlada.
 
-Este repositorio no es un instalador genérico de todo el equipo, un gestor de paquetes universal ni un proyecto de despliegue web. Mantén su alcance en configuraciones, dependencias declaradas, instalación selectiva, actualización controlada y validación.
+El sistema de instalación se está reconstruyendo de forma incremental. Su alcance activo actual es deliberadamente reducido:
+- iniciar.ps1 prepara PowerShell 7 de forma obligatoria.
+- arranque/instalar.ps1 administra exclusivamente YASB v2.
+- arranque/actualizar.ps1 actualiza exclusivamente instalaciones existentes de YASB v2.
+- paquetes/yasb.json es el único manifiesto consumido por el instalador y el actualizador activos.
 
-## Skills disponibles
+Hay archivos y manifiestos de configuraciones anteriores que se conservan en el repositorio. Son material inactivo: no deben aparecer en el asistente, instalarse, actualizarse ni aplicarse hasta que el usuario solicite expresamente recuperar cada componente.
 
-- `.agents/skills/dotfiles-arquitectura/SKILL.md`
-- `.agents/skills/dotfiles-powershell/SKILL.md`
-- `.agents/skills/dotfiles-terminal/SKILL.md`
-- `.agents/skills/dotfiles-komorebi/SKILL.md`
-- `.agents/skills/dotfiles-paquetes/SKILL.md`
-- `.agents/skills/dotfiles-instalacion/SKILL.md`
-- `.agents/skills/dotfiles-seguridad/SKILL.md`
-- `.agents/skills/dotfiles-pruebas/SKILL.md`
+No conviertas el repositorio en un gestor universal de paquetes ni declares compatibilidad Linux sin una implementación real.
 
-Las mismas ocho skills se mantienen en `.claude/skills/`. La validación comprueba que las copias sean idénticas.
+## Skills activas
+
+- .agents/skills/dotfiles-arquitectura/SKILL.md
+- .agents/skills/dotfiles-powershell/SKILL.md
+- .agents/skills/dotfiles-paquetes/SKILL.md
+- .agents/skills/dotfiles-instalacion/SKILL.md
+- .agents/skills/dotfiles-seguridad/SKILL.md
+- .agents/skills/dotfiles-pruebas/SKILL.md
+- .agents/skills/dotfiles-yasb/SKILL.md
+
+Las skills antiguas de componentes que todavía no forman parte del instalador se conservan como referencia, pero no amplían el alcance activo. Las skills tienen copias en .claude/skills/; la validación comprueba su sincronización.
 
 ## Criterios de desarrollo
 
-- Escribe instrucciones, documentación, comentarios nuevos y mensajes de mantenimiento en español. Conserva los nombres propios, comandos, parámetros y APIs originales cuando corresponda.
-- Respeta los nombres y la organización existentes: `arranque/`, `paquetes/`, `pruebas/` y `windows/`. No reintroduzcas nombres genéricos en inglés para carpetas nuevas.
-- Mantén las configuraciones compartidas libres de rutas absolutas, nombres de usuario, direcciones privadas, credenciales y particularidades de una sola máquina.
-- Las personalizaciones locales de PowerShell deben vivir en `$HOME/.config/dotfiles/perfil.local.ps1`, que está excluido de Git. No conviertas el archivo de ejemplo en datos personales reales.
-- Conserva el tema, las combinaciones de teclas, los GUID de perfiles y las preferencias existentes salvo que la tarea solicite cambiarlos expresamente.
-- Evita dependencias, gestores, capas, plantillas o herramientas adicionales sin una necesidad demostrable.
+- Escribe instrucciones, documentación, comentarios nuevos y mensajes de mantenimiento en español.
+- Respeta los nombres y la organización existentes: arranque/, paquetes/, pruebas/ y windows/.
+- Mantén las configuraciones compartidas libres de rutas absolutas personales, credenciales y datos particulares de una máquina.
+- No borres ni muevas archivos de configuración heredados como parte de una modificación del instalador, salvo petición expresa.
+- Evita dependencias, gestores, capas o herramientas adicionales sin una necesidad demostrable.
 - No generes configuraciones Linux ficticias ni declares compatibilidad multiplataforma que no esté implementada.
-- No reformatees archivos completos como efecto colateral. Realiza cambios pequeños y relacionados con la petición.
+- No reformatees archivos completos como efecto colateral.
 
 ## Instalación y cambios en el sistema
 
-- iniciar.ps1 prepara PowerShell 7 obligatoriamente y después lanza el asistente Total/Parcial.
-- En modo Parcial, pregunta por cada componente; no instales los que el usuario omita.
-- YASB se administra como componente propio y, en esta fase, solo se permite la rama v2.
-- La instalación debe ser selectiva. Instala exclusivamente los componentes solicitados y sus dependencias necesarias.
-- No uses `-Todo`, no ejecutes `winget upgrade --all` ni instales paquetes ajenos al manifiesto salvo petición explícita.
-- No ejecutes instaladores, actualizadores, scripts de inicio de Komorebi ni cambios persistentes de entorno durante la validación automática.
-- Antes de reemplazar una configuración existente, conserva su contenido mediante el mecanismo de copia de seguridad del instalador.
-- Mantén las operaciones repetibles: una segunda ejecución no debe sobrescribir archivos sin cambios ni duplicar configuración.
-- No ejecutes una instalación real en la máquina del usuario sin que la tarea lo solicite.
+- PowerShell 7 es un requisito obligatorio: iniciar.ps1 debe instalarlo o actualizarlo antes de abrir el asistente.
+- El único componente de software gestionado actualmente es YASB v2.
+- El modo Total diagnostica y ejecuta las operaciones pendientes de YASB sin preguntar por cada operación.
+- El modo Parcial diagnostica primero y solo pregunta si YASB necesita instalarse o actualizarse. Si ya está actualizado, no debe hacer preguntas adicionales.
+- No preguntes por componentes aplazados ni consumas sus manifiestos desde el flujo activo.
+- YASB debe mantenerse en la rama mayor v2: consulta releases estables, excluye borradores y prereleases y nunca degrada ni cambia de versión principal.
+- Detecta la instalación existente antes de instalar. Si la detección es ambigua, la versión no se puede interpretar o aparece una instalación no registrada, detente en lugar de crear una copia duplicada.
+- No reemplaces ni generes archivos de configuración YASB mientras el repositorio no contenga una configuración propia aprobada.
+- Antes de actualizar YASB, respalda la configuración existente. No borres copias anteriores.
+- No uses winget upgrade --all ni actualices programas ajenos al módulo activo.
+- No ejecutes instaladores ni actualizadores durante validaciones, builds o workflows.
+- No ejecutes una instalación real en el equipo personal sin que la tarea lo solicite.
 
 ## Seguridad y privacidad
 
-- No añadas tokens, contraseñas, claves privadas, secretos SSH, archivos `.env` ni datos personales al repositorio, a logs o a ejemplos.
-- No imprimas valores sensibles ni solicites al usuario que los copie en archivos versionados.
-- Trata rutas, hosts, nombres de usuario y direcciones IP como datos particulares; muévelos a configuración local cuando proceda.
+- No añadas tokens, contraseñas, claves privadas, secretos SSH, archivos .env ni datos personales al repositorio o a logs.
+- No imprimas valores sensibles ni solicites que se copien en archivos versionados.
 - No descargues ni ejecutes scripts remotos sin inspeccionar su origen y su contenido.
-- No añadas despliegues a dominios, servidores, páginas web ni repositorios externos. El workflow de este proyecto valida configuraciones; no publica el entorno.
+- Las copias de seguridad pueden contener rutas o datos personales; deben mantenerse fuera del repositorio.
+- No añadas despliegues a dominios, servidores o repositorios externos.
 
 ## Procedimiento de trabajo y validación
 
 1. Define el alcance concreto y las rutas que pueden verse afectadas.
 2. Lee las skills relevantes e inspecciona el estado actual de cada archivo.
-3. Realiza un bloque pequeño y coherente, sin mezclar refactorizaciones no solicitadas.
-4. Ejecuta `./pruebas/validar.ps1` en PowerShell 7 cuando esté disponible.
-5. Revisa el diff, los nombres de archivos, las rutas utilizadas, las referencias entre scripts y manifiestos y la idempotencia del cambio.
-6. Si una comprobación falla, corrige el origen y repite la validación completa afectada. No ocultes el fallo ni rebajes la prueba para obtener un resultado verde.
-7. Distingue entre validación estática, análisis sintáctico, GitHub Actions y ejecución real en un equipo Windows.
+3. Realiza un bloque pequeño y coherente.
+4. Ejecuta ./pruebas/validar.ps1 en PowerShell 7 cuando esté disponible.
+5. Revisa sintaxis, rutas, referencias, seguridad, idempotencia y límites de componentes activos.
+6. Si una comprobación falla, corrige el origen y repite la validación. No ocultes el fallo ni rebajes la prueba.
+7. Distingue entre validación estática, análisis sintáctico, GitHub Actions y ejecución real en Windows.
 
-No afirmes que una aplicación se ha instalado, que Komorebi ha arrancado o que una configuración funciona en un equipo real si no se ha comprobado allí.
+No afirmes que una aplicación se ha instalado o que una configuración funciona en un equipo real si no se ha comprobado allí.
 
 ## Cierre
 
-Al terminar, informa de los archivos modificados, el comportamiento afectado, las validaciones ejecutadas, el resultado del workflow remoto y las limitaciones que sigan pendientes.
+Informa de los archivos modificados, el comportamiento afectado, las validaciones ejecutadas, el resultado del workflow remoto y las limitaciones pendientes.
