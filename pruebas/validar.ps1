@@ -57,6 +57,11 @@ if ($ContenidoInstalador -notmatch 'Seleccionar-Modo' -or $ContenidoInstalador -
 if ($ContenidoInstalador -notmatch 'Seleccionar-VersionYasb') { Registrar-Error 'El instalador no pregunta la versión principal de YASB.' }
 if ($ContenidoInstalador -notmatch 'Instalar-YasbV2') { Registrar-Error 'El instalador no invoca el módulo de YASB v2.' }
 
+$ContenidoInicio = Get-Content -LiteralPath (Join-Path $Raiz 'iniciar.ps1') -Raw
+if ($ContenidoInicio -notmatch 'arranque\\instalar\.ps1' -or $ContenidoInicio -notmatch 'InstalacionFinal\.Ruta') { Registrar-Error 'iniciar.ps1 debe lanzar el asistente mediante PowerShell 7.' }
+$ContenidoActualizador = Get-Content -LiteralPath (Join-Path $Raiz 'arranque\\actualizar.ps1') -Raw
+if ($ContenidoActualizador -notmatch 'Actualizar-YasbV2') { Registrar-Error 'El actualizador no invoca la gestión de YASB v2.' }
+
 $ArchivosCompartidos = Get-ChildItem -LiteralPath (Join-Path $Raiz 'windows') -Recurse -File | Where-Object { $_.Name -ne 'perfil.local.ejemplo.ps1' }
 $PatronLocal = '(?i)([A-Z]:\\Users\\[^\\\s]+|[A-Z]:\\dev(?:\\|$)|\b\d{1,3}(?:\.\d{1,3}){3}\b|\bssh\s+\w+@)'
 foreach ($Archivo in $ArchivosCompartidos) {
