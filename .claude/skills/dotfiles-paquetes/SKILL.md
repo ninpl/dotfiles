@@ -9,6 +9,15 @@ description: Gestionar manifiestos WinGet, módulos PowerShell y fuentes con ide
 - `paquetes/aplicaciones.json`: aplicaciones instalables con WinGet.
 - `paquetes/modulos-powershell.json`: módulos instalables desde PSGallery.
 - `paquetes/fuentes.json`: fuentes y procedimientos de instalación manual.
+- `paquetes/yasb.json`: paquete WinGet `AmN.yasb`, repositorio `amnweb/yasb` y rama mayor 2.
+
+## YASB
+- Mantén YASB en un manifiesto propio porque requiere seleccionar y conservar la versión principal.
+- El módulo de YASB debe consultar releases estables 2.x y excluir prereleases y borradores.
+- Comprueba que WinGet ofrece la versión exacta antes de instalar o actualizar.
+- No permitas que la actualización cambie automáticamente a YASB 3.
+- Detecta la versión existente y evita duplicados o downgrades; si el inventario es ambiguo, detente.
+- Conserva y respalda la configuración local antes de actualizar; no inventes una configuración por defecto ni sobrescribas la del usuario.
 
 ## WinGet
 - Usa identificadores exactos en lugar de búsquedas ambiguas por nombre.
