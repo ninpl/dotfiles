@@ -82,7 +82,7 @@ if ($ManifiestoYasb.aplicacion.configuracion.variableEntorno -ne 'YASB_CONFIG_HO
 }
 
 $ContenidoInicio = Get-Content -LiteralPath (Join-Path $Raiz 'iniciar.ps1') -Raw
-if ($ContenidoInicio -notmatch 'arranque\\\\instalar\.ps1' -or $ContenidoInicio -notmatch 'InstalacionFinal\.Ruta') {
+if (-not $ContenidoInicio.Contains('arranque\instalar.ps1') -or $ContenidoInicio -notmatch 'InstalacionFinal\.Ruta') {
     Registrar-Error 'iniciar.ps1 debe preparar PowerShell 7 y lanzar el asistente.'
 }
 
@@ -106,7 +106,7 @@ if ($ContenidoActualizador -notmatch 'Get-YasbDiagnosis' -or $ContenidoActualiza
 }
 
 $ContenidoModuloYasb = Get-Content -LiteralPath (Join-Path $Raiz 'arranque/modulos/yasb.ps1') -Raw
-foreach ($TextoObligatorio in @('YASB Reborn', 'YASB_CONFIG_HOME', 'Save-YasbConfigBackup', 'prerelease', 'winget', 'Actualizado')) {
+foreach ($TextoObligatorio in @('Get-YasbLatestRelease', 'Get-YasbInstalledInfo', 'Get-YasbConfigInfo', 'Save-YasbConfigBackup', 'prerelease', 'winget', 'Actualizado')) {
     if ($ContenidoModuloYasb -notmatch [regex]::Escape($TextoObligatorio)) {
         Registrar-Error "El módulo YASB no contiene la comprobación esperada: $TextoObligatorio."
     }
