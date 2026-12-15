@@ -6,12 +6,17 @@ description: Modificar la instalación y actualización selectiva con copias de 
 # Instalación y actualización
 
 ## Scripts actuales
-- `iniciar.ps1`: punto de entrada en la raíz; prepara PowerShell 7 con WinGet antes de ejecutar el instalador de componentes. No instala todavía el resto de configuraciones.
-- `arranque/instalar.ps1`: menú interactivo y selección por `-Componentes`.
+- `iniciar.ps1`: punto de entrada obligatorio; prepara PowerShell 7 con WinGet y después abre el asistente.
+- `arranque/instalar.ps1`: pregunta Total/Parcial; Parcial pregunta por cada componente y Total procesa todos. También acepta `-Componentes` y `-Todo`.
+- `arranque/modulos/yasb.ps1`: gestiona instalación y actualización de YASB v2.
 - `arranque/actualizar.ps1`: actualiza solo aplicaciones y módulos declarados.
 - `arranque/iniciar-komorebi.ps1`: inicia Komorebi manualmente.
 
 ## Reglas obligatorias
+- PowerShell 7 es un requisito obligatorio del flujo inicial; no ofrecer omitir su preparación.
+- En modo Parcial, pregunta Sí/No antes de cada componente. No instales ni configures los omitidos.
+- Si el usuario acepta YASB, pregunta por la versión principal. v2 es la única integrada; v3 debe omitirse sin tocar el sistema.
+- En modo Total, procesa todos los componentes y respeta las versiones principales declaradas por sus manifiestos.
 - Respeta exactamente los componentes que el usuario haya solicitado.
 - No selecciones `-Todo` salvo que se pida una instalación completa.
 - No interpretes 'instala PowerShell' como 'instala todos los paquetes'.
@@ -29,7 +34,8 @@ description: Modificar la instalación y actualización selectiva con copias de 
 - Evita duplicar variables de entorno, perfiles, tareas de inicio o procesos.
 
 ## WinGet y módulos
-- Instala solo IDs que figuren en `paquetes/aplicaciones.json` y que falten.
+- Instala solo IDs que figuren en los manifiestos correspondientes y que falten.
+- YASB se declara en `paquetes/yasb.json`; no lo mezcles con la lista genérica de aplicaciones.
 - Instala módulos únicamente desde el repositorio y el ámbito declarados.
 - Comprueba `$LASTEXITCODE` después de los comandos nativos.
 - No continúes silenciosamente tras un fallo de instalación.
