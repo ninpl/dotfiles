@@ -17,6 +17,11 @@ pruebas/validar.ps1 comprueba:
 - Pregunta contextual del modo Parcial.
 - Exclusión de componentes aplazados en los scripts activos.
 - Detección de rutas personales en configuraciones compartidas.
+- Existencia de la estructura fuente windows/yasb/v2 y sus documentos.
+- Coherencia de config.yaml y styles.css cuando la configuración base se incorpore.
+- Integridad de los paquetes de temas (config.yaml, styles.css y README.md).
+- Ausencia de archivos .env dentro de la fuente versionada de YASB.
+- Reglas de exclusión de secretos YASB en .gitignore.
 - Enlaces locales del README.
 - Metadatos y sincronización SHA-256 de las skills .agents y .claude.
 

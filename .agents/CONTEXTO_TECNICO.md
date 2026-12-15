@@ -25,6 +25,7 @@ Este documento describe únicamente el comportamiento implementado. No convierte
 - arranque/actualizar.ps1: actualización interactiva de YASB v2 ya instalado.
 - arranque/modulos/yasb.ps1: diagnóstico, detección, instalación, actualización y backup de YASB.
 - paquetes/yasb.json: manifiesto activo de YASB.
+- windows/yasb/v2/: ubicación fuente versionada reservada para la configuración base y los paquetes de temas de YASB v2; todavía no está conectada al directorio activo.
 - pruebas/validar.ps1: análisis sintáctico, validación de manifiestos, referencias y skills.
 - res/: recursos visuales del README.
 
@@ -77,11 +78,25 @@ Reglas:
 - Varias entradas o instalación no registrada: no modificar.
 - WinGet o consulta de release no disponible: no ejecutar acciones sin verificar la versión objetivo.
 
+### Configuración versionada del repositorio
+
+`windows/yasb/v2/` es la ubicación canónica para almacenar nuestra configuración fuente:
+
+- `windows/yasb/v2/config.yaml`: configuración base de barras, widgets y comportamiento.
+- `windows/yasb/v2/styles.css`: estilos base.
+- `windows/yasb/v2/temas/<slug>/`: paquetes de temas autocontenidos con `config.yaml`, `styles.css`, `README.md` y una carpeta `assets/` opcional.
+
+Cada tema incluye ambos archivos para conservar conjuntamente su distribución de widgets y su aspecto visual. La estructura sigue el formato de paquetes de temas de YASB v2. Por ahora solo están versionados los README que documentan la estructura; no se ha creado una configuración personal ni se ha importado ningún tema.
+
+Esta ubicación es fuente de Git, no el directorio que carga la aplicación. No se debe cambiar `YASB_CONFIG_HOME` para apuntar al repositorio ni sincronizar los archivos todavía.
+
+Los archivos `.env` no se versionan. Las variables privadas permanecen en el directorio activo local de YASB.
+
 ### Configuración del usuario
 
 El módulo lee YASB_CONFIG_HOME en ámbitos de proceso, usuario o máquina. Si no está definida, usa $HOME/.config/yasb.
 
-La configuración se clasifica según existan config.yaml y styles.css: existente, incompleta, carpeta vacía o sin configurar. Esta clasificación es informativa; actualmente el repositorio no contiene una configuración YASB versionada, por lo que el instalador no copia ni modifica esos archivos.
+La configuración activa se clasifica según existan config.yaml y styles.css: existente, incompleta, carpeta vacía o sin configurar. Esta clasificación es informativa; la carpeta fuente windows/yasb/v2 todavía no contiene esos archivos y el instalador no copia ni modifica la configuración activa.
 
 La primera ejecución de YASB dispone de su propio asistente, que crea config.yaml y styles.css. No se debe iniciar ni modificar la configuración en nombre del usuario sin añadir primero una configuración propia aprobada.
 
@@ -123,7 +138,8 @@ GitHub Actions ejecuta estas comprobaciones en windows-latest. La CI no instala 
 ## Limitaciones actuales
 
 - Solo YASB v2 está integrado.
-- La configuración propia de YASB todavía no está versionada ni sincronizada por el repositorio.
+- La ubicación fuente windows/yasb/v2 ya está creada y documentada, pero todavía no contiene config.yaml, styles.css ni temas personales.
+- No existe aún sincronización entre la fuente versionada y el directorio activo de YASB.
 - La detección MSI depende de la información registrada por Windows; las instalaciones portables o externas que no estén registradas se bloquean si se detecta un proceso o comando conocido, pero la búsqueda no puede garantizar la detección de todos los directorios portables inactivos.
 - No hay pruebas de instalación real en una máquina limpia.
 - No hay integración Linux.

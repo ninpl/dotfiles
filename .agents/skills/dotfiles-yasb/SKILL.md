@@ -47,6 +47,18 @@ Antes de actualizar, comprueba si el proceso YASB está activo.
 - Tras la operación, vuelve a iniciar YASB únicamente si estaba activo antes. Intenta restaurar ese estado también si la actualización falla.
 - Si estaba cerrado antes de actualizar, debe permanecer cerrado. Una instalación nueva no inicia YASB automáticamente desde el instalador.
 
+## Configuración versionada
+
+La fuente del repositorio vive en `windows/yasb/v2/`:
+
+- `config.yaml` y `styles.css` en la raíz: configuración base.
+- `temas/<slug>/config.yaml` y `temas/<slug>/styles.css`: paquete completo de cada tema.
+- Cada tema incluye `README.md`; `assets/` es opcional.
+
+Cada paquete de tema guarda conjuntamente disposición/widgets y estilos para poder reproducir el tema de forma autónoma. Por ahora la carpeta solo reserva la estructura y su documentación; no se han creado archivos de configuración ni se han importado temas.
+
+Esta fuente no es el directorio activo de YASB. No configures `YASB_CONFIG_HOME` hacia el repositorio ni la sincronices automáticamente. La aplicación continúa usando su directorio normal o el valor personalizado que ya tenga el usuario. No versionar `.env` ni secretos.
+
 ## Configuración y backups
 
 - No generes configuración por defecto desde dotfiles.

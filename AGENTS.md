@@ -54,7 +54,10 @@ Las skills antiguas de componentes que todavía no forman parte del instalador s
 - No preguntes por componentes aplazados ni consumas sus manifiestos desde el flujo activo.
 - YASB debe mantenerse en la rama mayor v2: consulta releases estables, excluye borradores y prereleases y nunca degrada ni cambia de versión principal.
 - Detecta la instalación existente antes de instalar. Si la detección es ambigua, la versión no se puede interpretar o aparece una instalación no registrada, detente en lugar de crear una copia duplicada.
-- No reemplaces ni generes archivos de configuración YASB mientras el repositorio no contenga una configuración propia aprobada.
+- La ubicación fuente versionada de YASB v2 es `windows/yasb/v2/`: `config.yaml` y `styles.css` en la raíz; cada tema completo vive en `temas/<slug>/` con ambos archivos y un README.
+- La fuente versionada es independiente del directorio activo de YASB (`%USERPROFILE%\\.config\\yasb\\` o `YASB_CONFIG_HOME`). No establezcas la variable de entorno hacia el repositorio ni copies, enlaces o apliques esta fuente automáticamente hasta que exista una tarea de sincronización explícita y validada.
+- Mientras no haya una configuración propia aprobada en `windows/yasb/v2/`, no generes archivos de configuración personales ni sustituyas los archivos activos del usuario.
+- No añadas archivos `.env`, tokens ni secretos de widgets al repositorio; mantenlos fuera de la fuente versionada.
 - Antes de actualizar YASB, respalda la configuración existente. No borres copias anteriores.
 - Antes de actualizar, si YASB está activo, detenlo con `yasbc.exe stop --silent`; espera a que termine y usa `stop --force --silent` solo como fallback. Si la CLI no está disponible o el proceso no termina, cancela la actualización.
 - Realiza el backup después de detener el proceso. Al finalizar, reinicia YASB únicamente si estaba activo antes; intenta restaurarlo también cuando la actualización falle. No uses `Stop-Process` ni `taskkill`.

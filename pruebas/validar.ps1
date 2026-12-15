@@ -18,6 +18,7 @@ $RutasObligatorias = @(
     'iniciar.ps1',
     'arranque/instalar.ps1', 'arranque/actualizar.ps1', 'arranque/modulos/yasb.ps1',
     'paquetes/yasb.json',
+    'windows/yasb/v2/README.md', 'windows/yasb/v2/temas/README.md',
     'pruebas/validar.ps1'
 )
 
@@ -79,6 +80,52 @@ if ($ManifiestoYasb.aplicacion.registro.upgradeCode -ne '{3F620CF5-07B5-47FD-8E3
 }
 if ($ManifiestoYasb.aplicacion.configuracion.variableEntorno -ne 'YASB_CONFIG_HOME') {
     Registrar-Error 'La variable de configuración de YASB no coincide con la documentación oficial.'
+}
+
+$DirectorioFuenteYasb = Join-Path $Raiz 'windows/yasb/v2'
+$RutaConfigBase = Join-Path $DirectorioFuenteYasb 'config.yaml'
+$RutaEstilosBase = Join-Path $DirectorioFuenteYasb 'styles.css'
+$ExisteConfigBase = Test-Path -LiteralPath $RutaConfigBase -PathType Leaf
+$ExistenEstilosBase = Test-Path -LiteralPath $RutaEstilosBase -PathType Leaf
+
+if ($ExisteConfigBase -xor $ExistenEstilosBase) {
+    Registrar-Error 'La configuración base de YASB debe incorporar config.yaml y styles.css como pareja.'
+}
+
+$DirectorioTemasYasb = Join-Path $DirectorioFuenteYasb 'temas'
+if (Test-Path -LiteralPath $DirectorioTemasYasb -PathType Container) {
+    foreach ($DirectorioTema in (Get-ChildItem -LiteralPath $DirectorioTemasYasb -Directory -Force)) {
+        foreach ($ArchivoTema in @('config.yaml', 'styles.css', 'README.md')) {
+            if (-not (Test-Path -LiteralPath (Join-Path $DirectorioTema.FullName $ArchivoTema) -PathType Leaf)) {
+                Registrar-Error "El tema YASB '$($DirectorioTema.Name)' no incluye $ArchivoTema."
+            }
+        }
+    }
+
+    $ArchivosEntornoYasb = @(Get-ChildItem -LiteralPath $DirectorioFuenteYasb -Recurse -File -Force -Filter '.env')
+    if ($ArchivosEntornoYasb.Count -gt 0) {
+        Registrar-Error 'La fuente versionada de YASB no debe contener archivos .env ni secretos locales.'
+    }
+}
+
+$ContenidoGitIgnore = Get-Content -LiteralPath (Join-Path $Raiz '.gitignore') -Raw
+foreach ($ReglaEntorno in @('windows/yasb/v2/.env', 'windows/yasb/v2/**/.env')) {
+    if (-not $ContenidoGitIgnore.Contains($ReglaEntorno)) {
+        Registrar-Error "Falta la regla de exclusión de secretos YASB en .gitignore: $ReglaEntorno."
+    }
+}
+
+$ContenidoFuenteYasb = Get-Content -LiteralPath (Join-Path $DirectorioFuenteYasb 'README.md') -Raw
+$ContenidoTemasYasb = Get-Content -LiteralPath (Join-Path $DirectorioTemasYasb 'README.md') -Raw
+foreach ($RutaEsperada in @('config.yaml', 'styles.css', 'temas/')) {
+    if (-not $ContenidoFuenteYasb.Contains($RutaEsperada)) {
+        Registrar-Error "La documentación de windows/yasb/v2 no describe $RutaEsperada."
+    }
+}
+foreach ($RutaEsperada in @('config.yaml', 'styles.css', 'README.md', 'assets/')) {
+    if (-not $ContenidoTemasYasb.Contains($RutaEsperada)) {
+        Registrar-Error "La documentación del catálogo de temas no describe $RutaEsperada."
+    }
 }
 
 $ContenidoInicio = Get-Content -LiteralPath (Join-Path $Raiz 'iniciar.ps1') -Raw
@@ -235,6 +282,7 @@ Write-Host "[OK] Scripts PowerShell sin errores de sintaxis: $CantidadPowerShell
 Write-Host '[OK] Bootstrap obligatorio de PowerShell 7' -ForegroundColor Green
 Write-Host '[OK] Diagnóstico Total/Parcial para YASB v2' -ForegroundColor Green
 Write-Host '[OK] Detección, actualización y conservación de configuración YASB' -ForegroundColor Green
+Write-Host '[OK] Estructura fuente y catálogo de temas YASB v2' -ForegroundColor Green
 Write-Host '[OK] Componentes antiguos excluidos del flujo activo' -ForegroundColor Green
 Write-Host '[OK] Configuraciones compartidas sin rutas locales detectadas' -ForegroundColor Green
 Write-Host '[OK] Enlaces locales del README' -ForegroundColor Green

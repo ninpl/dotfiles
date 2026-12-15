@@ -25,6 +25,10 @@ $RECYCLE.BIN/
 **/ajustes.local.json
 **/configuracion.local.json
 
+# Secretos locales de YASB: nunca versionar
+windows/yasb/v2/.env
+windows/yasb/v2/**/.env
+
 # ===================================== #
 # Copias de seguridad y archivos temporales
 # ===================================== #

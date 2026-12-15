@@ -117,7 +117,14 @@ La ubicación de configuración se obtiene de YASB_CONFIG_HOME cuando está defi
 %USERPROFILE%\.config\yasb\
 ~~~
 
-Por ahora el repositorio todavía no contiene una configuración YASB propia. El instalador gestiona el programa, pero no copia ni reemplaza config.yaml o styles.css. Al abrir YASB por primera vez, su asistente inicial permite crear esos archivos.
+El repositorio reserva `windows/yasb/v2/` como ubicación fuente de la configuración propia de YASB. Allí estarán el `config.yaml` y el `styles.css` base, mientras que los paquetes de temas completos se guardarán en `windows/yasb/v2/temas/`. La estructura está preparada, pero todavía no se han añadido archivos de configuración ni temas personales.
+
+Esta carpeta del repositorio no es el directorio activo que lee YASB. La aplicación continúa usando `%USERPROFILE%\\.config\\yasb\\` o la ruta indicada por `YASB_CONFIG_HOME`. Por ahora no hay sincronización, copia automática, enlace simbólico ni aplicación de temas desde dotfiles: el instalador solo gestiona el programa y conserva la configuración existente.
+
+- [Organización de la configuración YASB v2](./windows/yasb/v2/README.md)
+- [Catálogo local de temas](./windows/yasb/v2/temas/README.md)
+
+Los archivos `.env` y los secretos de widgets no deben versionarse. Se mantienen en el directorio activo local de YASB.
 
 ### Actualizaciones
 

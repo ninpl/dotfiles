@@ -20,6 +20,9 @@ Las configuraciones y manifiestos de versiones anteriores del repositorio se con
 ## Reglas de organización
 
 - Mantén arranque/, paquetes/ y pruebas/ como áreas principales.
+- Guarda la configuración fuente de YASB v2 en windows/yasb/v2/, separada del directorio activo de la aplicación.
+- Los temas se organizan como paquetes autocontenidos en windows/yasb/v2/temas/<slug>/ con config.yaml, styles.css y README.md; assets/ es opcional.
+- La existencia de la configuración fuente no implica que el instalador la copie, enlace o aplique. Esa integración requiere una tarea independiente.
 - Cada nuevo programa debe incorporarse de forma individual, con diagnóstico, manifiesto y lógica propios cuando lo necesite.
 - No añadas un programa al flujo Total/Parcial hasta que su detección y su instalación estén implementadas y validadas.
 - No uses el manifiesto antiguo de aplicaciones como inventario global ni como fuente de instalaciones del nuevo sistema.
