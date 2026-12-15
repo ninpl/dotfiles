@@ -6,6 +6,7 @@ description: Modificar la instalación y actualización selectiva con copias de 
 # Instalación y actualización
 
 ## Scripts actuales
+- `iniciar.ps1`: punto de entrada en la raíz; prepara PowerShell 7 con WinGet antes de ejecutar el instalador de componentes. No instala todavía el resto de configuraciones.
 - `arranque/instalar.ps1`: menú interactivo y selección por `-Componentes`.
 - `arranque/actualizar.ps1`: actualiza solo aplicaciones y módulos declarados.
 - `arranque/iniciar-komorebi.ps1`: inicia Komorebi manualmente.
