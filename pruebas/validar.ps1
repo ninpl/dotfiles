@@ -12,6 +12,7 @@ function Registrar-Error([string]$Mensaje) { [void]$script:Errores.Add($Mensaje)
 
 $RutasObligatorias = @(
     'AGENTS.md', 'CLAUDE.md', '.agents/CONTEXTO_TECNICO.md', '.github/copilot-instructions.md',
+    'iniciar.ps1',
     'arranque\instalar.ps1', 'arranque\actualizar.ps1', 'arranque\iniciar-komorebi.ps1',
     'paquetes\aplicaciones.json', 'paquetes\modulos-powershell.json', 'paquetes\fuentes.json',
     'windows\komorebi\komorebi.ps1', 'windows\komorebi\komorebi.generado.ps1',
@@ -21,6 +22,7 @@ $RutasObligatorias = @(
     'pruebas\validar.ps1', '.github\workflows\validar.yml'
 )
 foreach ($Ruta in $RutasObligatorias) { if (-not (Test-Path -LiteralPath (Join-Path $Raiz $Ruta) -PathType Leaf)) { Registrar-Error "Falta el archivo obligatorio: $Ruta" } }
+if (Test-Path -LiteralPath (Join-Path $Raiz 'arranque\preparar-powershell.ps1')) { Registrar-Error 'El bootstrap inicial debe estar en la raíz como iniciar.ps1.' }
 
 foreach ($Archivo in (Get-ChildItem -LiteralPath $Raiz -Recurse -File -Filter '*.json')) {
     try { [void](Get-Content -LiteralPath $Archivo.FullName -Raw | ConvertFrom-Json -ErrorAction Stop); $CantidadJson++ }
