@@ -7,6 +7,7 @@ description: Validar configuraciones, scripts, manifiestos, rutas y coherencia d
 
 ## Validación automatizada actual
 `pruebas/validar.ps1` comprueba:
+- Existencia del punto de entrada `iniciar.ps1` en la raíz y ausencia del antiguo `arranque/preparar-powershell.ps1`.
 - Archivos obligatorios y estructura esperada.
 - JSON de manifiestos y Windows Terminal.
 - Sintaxis PowerShell mediante `System.Management.Automation.Language.Parser`.
