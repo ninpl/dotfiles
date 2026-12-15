@@ -20,6 +20,7 @@ Este documento describe lo que existe en el repositorio. No convierte las ideas 
 - `.agents/skills/`: skills de referencia para agentes.
 - `.claude/skills/`: copias de las skills para Claude; deben ser idénticas a `.agents/skills/`.
 - `.github/workflows/validar.yml`: validación automática en Windows.
+- `iniciar.ps1`: punto de entrada del repositorio; prepara PowerShell 7 mediante WinGet.
 - `arranque/instalar.ps1`: instalador interactivo y selectivo.
 - `arranque/actualizar.ps1`: actualización limitada a aplicaciones y módulos declarados.
 - `arranque/iniciar-komorebi.ps1`: inicio manual de Komorebi.
@@ -60,6 +61,12 @@ El manifiesto no fija versiones. El instalador utiliza `winget list` para detect
 `paquetes/fuentes.json` declara `FiraCode Nerd Font`, con licencia OFL-1.1 y origen Nerd Fonts. La instalación es manual; el repositorio no descarga ni instala fuentes automáticamente.
 
 ## Instalador y actualizador
+
+### Punto de entrada
+
+`iniciar.ps1` es el primer paso del sistema. Está diseñado para ejecutarse desde Windows PowerShell 5.1, comprueba WinGet y detecta PowerShell 7. Si falta, instala la versión estable disponible; si existe, consulta si WinGet ofrece una actualización. El código de WinGet `-1978335212` se interpreta como ausencia de actualizaciones aplicables, no como fallo fatal. Este script prepara el entorno de ejecución, pero todavía no instala las configuraciones ni los demás componentes.
+
+Después de preparar PowerShell 7, el usuario ejecuta `arranque/instalar.ps1` para seleccionar las configuraciones y aplicaciones.
 
 ### Selección
 
