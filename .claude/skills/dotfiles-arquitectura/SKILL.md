@@ -6,7 +6,7 @@ description: Mantener la estructura, las convenciones y las responsabilidades re
 # Arquitectura de dotfiles
 
 ## Estructura vigente
-El repositorio separa responsabilidades por propósito: `arranque/` contiene scripts de instalación y actualización; `paquetes/` declara aplicaciones, módulos y fuentes; `pruebas/` valida la coherencia; `windows/` contiene configuraciones por herramienta.
+El repositorio usa `iniciar.ps1` en la raíz como punto de entrada inicial para preparar PowerShell 7. `arranque/` contiene el instalador y el actualizador de componentes; `paquetes/` declara aplicaciones, módulos y fuentes; `pruebas/` valida la coherencia; `windows/` contiene configuraciones por herramienta.
 
 Las instrucciones viven en `AGENTS.md`, `CLAUDE.md` y `.github/copilot-instructions.md`. El contexto técnico está en `.agents/CONTEXTO_TECNICO.md`. Las skills originales viven en `.agents/skills/` y sus copias de Claude en `.claude/skills/`.
 
