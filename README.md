@@ -60,7 +60,7 @@ Este repositorio reúne las configuraciones que utilizo personalmente para repro
 
 La mayoría fueron escritos desde cero. Algunos detalles:
 - **Window Manager** : [Komorebi](https://github.com/LGUG2Z/komorebi) con [AutoHotkey](https://github.com/AutoHotkey/AutoHotkey)!
-- **Barra Estado** : [Yasb](https://github.com/DenBot/yasb) unido a [Komorebi](https://github.com/LGUG2Z/komorebi)!
+- **Barra Estado** : [Yasb](https://github.com/amnweb/yasb) unido a [Komorebi](https://github.com/LGUG2Z/komorebi)!
 - **IDE Principal** : [Rider](https://www.jetbrains.com/es-es/rider/) con [ReSharper](https://www.jetbrains.com/es-es/resharper/)!
 - **IDE Secundario** : [Clion](https://www.jetbrains.com/es-es/clion/) con [ReSharper C++](https://www.jetbrains.com/es-es/resharper-cpp/)!
 - **Motor Videojuegos** : [Unity](https://unity.com/) con tema oscuro!
@@ -107,7 +107,7 @@ Preparar el entorno inicial desde Windows PowerShell 5.1:
 powershell.exe -NoProfile -File .\iniciar.ps1
 ```
 
-Este punto de entrada comprueba WinGet e instala o actualiza PowerShell 7. Después, abre PowerShell 7 y ejecuta el instalador interactivo de componentes:
+Este punto de entrada comprueba WinGet e instala o actualiza PowerShell 7 y, cuando está disponible, abre automáticamente el asistente Total / Parcial. También puedes abrirlo directamente desde PowerShell 7:
 ```powershell
 pwsh -NoLogo -NoProfile -File .\arranque\instalar.ps1
 ```
@@ -144,6 +144,17 @@ Actualizar únicamente las aplicaciones y módulos declarados:
 </details>
 
 <details>
+<summary><b>YASB v2</b></summary>
+
+YASB se gestiona como un componente independiente mediante el manifiesto paquetes/yasb.json y el módulo arranque/modulos/yasb.ps1. El instalador consulta las versiones estables 2.x publicadas en [amnweb/yasb](https://github.com/amnweb/yasb) y usa el identificador WinGet AmN.yasb con la versión exacta detectada. No instala ni actualiza YASB 3.
+
+En modo Parcial, al aceptar YASB se pregunta qué versión principal quieres usar. La integración disponible actualmente es YASB v2; YASB 3 se omite hasta que tenga un módulo específico. Si YASB v2 ya está actualizado, se omite. Si está instalado en una versión anterior, se respalda la carpeta de configuración antes de actualizarla. El instalador no reemplaza ni genera una configuración YASB: conserva la existente y deja la personalización para una fase posterior.
+
+Para gestionar únicamente YASB v2, ejecuta el instalador con el componente YASB seleccionado mediante el parámetro -Componentes YASB.
+
+</details>
+
+<details>
 <summary><b>Komorebi</b></summary>
 
 Instalar las aplicaciones de Komorebi y WHKD junto con sus configuraciones:
@@ -174,6 +185,7 @@ Comprobar la sintaxis, los JSON, las rutas locales del README y las configuracio
 | [Oh My Posh](https://github.com/JanDeDobbeleer/oh-my-posh) | Última disponible en WinGet | MIT |
 | [Komorebi](https://github.com/LGUG2Z/komorebi) | Última disponible en WinGet | Consultar proyecto |
 | [WHKD](https://github.com/LGUG2Z/whkd) | Última disponible en WinGet | Consultar proyecto |
+| [YASB v2](https://github.com/amnweb/yasb) | Última estable 2.x | MIT |
 | [Terminal-Icons](https://github.com/devblackops/Terminal-Icons) | Última estable desde PSGallery | MIT |
 | [posh-git](https://github.com/dahlbyk/posh-git) | Última estable desde PSGallery | MIT |
 | [FiraCode Nerd Font](https://github.com/ryanoasis/nerd-fonts) | Instalación manual | OFL-1.1 |
