@@ -81,7 +81,7 @@ Algunas configuraciones dependen de aplicaciones y módulos externos. El manifie
 
 Las rutas, alias y comandos particulares de cada equipo deben añadirse en `$HOME\.config\dotfiles\perfil.local.ps1`. Ese archivo no forma parte del repositorio: utiliza `perfil.local.ejemplo.ps1` como punto de partida y no guardes contraseñas, claves privadas ni credenciales aquí.
 
-Puedes clonar el repositorio y adaptar sus configuraciones. Las instalaciones y actualizaciones se realizan desde los scripts de `arranque/`; la validación automática comprueba la sintaxis y las referencias antes de aceptar cambios.
+Puedes clonar el repositorio y adaptar sus configuraciones. El punto de entrada está en `iniciar.ps1`: prepara PowerShell 7 mediante WinGet. Después, `arranque/instalar.ps1` permite seleccionar las configuraciones y aplicaciones que deseas instalar; `arranque/actualizar.ps1` actualiza únicamente los componentes declarados. La validación automática comprueba la sintaxis y las referencias antes de aceptar cambios.
 
 <div align="center">
 
@@ -102,9 +102,14 @@ git clone https://github.com/ninpl/dotfiles.git
 Set-Location dotfiles
 ```
 
-Instalación interactiva:
+Preparar el entorno inicial desde Windows PowerShell 5.1:
 ```powershell
-.\arranque\instalar.ps1
+powershell.exe -NoProfile -File .\iniciar.ps1
+```
+
+Este punto de entrada comprueba WinGet e instala o actualiza PowerShell 7. Después, abre PowerShell 7 y ejecuta el instalador interactivo de componentes:
+```powershell
+pwsh -NoLogo -NoProfile -File .\arranque\instalar.ps1
 ```
 
 Instalar todos los componentes declarados:
@@ -176,7 +181,7 @@ Comprobar la sintaxis, los JSON, las rutas locales del README y las configuracio
 Las aplicaciones de WinGet, los módulos de PowerShell y las fuentes tipográficas se declaran por separado en `paquetes/`. Las versiones de las aplicaciones no se fijan para poder instalar la versión estable disponible; `actualizar.ps1` solo intenta actualizar los elementos declarados, no todos los programas del equipo. Las fuentes que requieren instalación manual se identifican en `paquetes/fuentes.json`.
 ## <samp>Descargar</samp>
 
-El repositorio no necesita un instalador binario: clona la rama principal y ejecuta `arranque/instalar.ps1`. Las [releases](https://github.com/ninpl/dotfiles/releases) se mantienen disponibles para futuras versiones empaquetadas. 
+El repositorio no necesita un instalador binario: clona la rama principal, ejecuta `iniciar.ps1` para preparar PowerShell 7 y después abre `arranque/instalar.ps1` para seleccionar los componentes. Las [releases](https://github.com/ninpl/dotfiles/releases) se mantienen disponibles para futuras versiones empaquetadas. 
   
 ## <samp>Colaboradores</samp>
 
