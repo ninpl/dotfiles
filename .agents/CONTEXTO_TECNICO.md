@@ -1,146 +1,123 @@
 # Contexto técnico de dotfiles
 
-## Identidad y estado
+## Identidad y alcance
 
-- Repositorio: `ninpl/dotfiles`.
-- Rama principal: `main`.
-- Propósito: mantener configuraciones personales reproducibles y scripts de instalación selectiva para el entorno de trabajo.
+- Repositorio: ninpl/dotfiles.
+- Rama principal: main.
 - Idioma de mantenimiento: español.
-- Plataforma con implementación versionada: Windows.
-- Linux aparece como referencia histórica en README, pero no dispone todavía de configuraciones ni procedimientos de instalación en el árbol actual.
-- No hay despliegue web ni publicación de artefactos en dominios externos.
+- Plataforma activa: Windows 10/11.
+- Objetivo: preparar PowerShell 7 y gestionar de forma segura YASB v2.
+- El instalador se está reconstruyendo incrementalmente. En esta fase no administra otros programas ni configuraciones.
+- Los archivos de configuraciones anteriores siguen conservados en el árbol, pero no participan en el asistente, el instalador ni el actualizador activos.
 
-Este documento describe lo que existe en el repositorio. No convierte las ideas futuras en funciones implementadas.
+Este documento describe únicamente el comportamiento implementado. No convierte futuras integraciones en funciones disponibles.
 
-## Estructura real
+## Estructura activa
 
-- `AGENTS.md`: instrucciones generales para agentes.
-- `CLAUDE.md`: punto de entrada para Claude; remite a las instrucciones comunes.
-- `.agents/CONTEXTO_TECNICO.md`: este documento.
-- `.agents/skills/`: skills de referencia para agentes.
-- `.claude/skills/`: copias de las skills para Claude; deben ser idénticas a `.agents/skills/`.
-- `.github/workflows/validar.yml`: validación automática en Windows.
-- `iniciar.ps1`: punto de entrada del repositorio; prepara PowerShell 7 mediante WinGet.
-- `arranque/instalar.ps1`: asistente interactivo Total/Parcial y motor de instalación selectiva.
-- `arranque/modulos/yasb.ps1`: detección, instalación y actualización específicas de YASB v2.
-- `arranque/actualizar.ps1`: actualización limitada a aplicaciones y módulos declarados.
-- `arranque/iniciar-komorebi.ps1`: inicio manual de Komorebi.
-- `paquetes/aplicaciones.json`: identificadores WinGet de aplicaciones generales.
-- `paquetes/yasb.json`: identificador WinGet, repositorio, rama mayor y ubicación de configuración de YASB.
-- `paquetes/modulos-powershell.json`: módulos PowerShell de PSGallery.
-- `paquetes/fuentes.json`: tipografías e instrucciones de instalación manual.
-- `pruebas/validar.ps1`: comprobaciones estáticas y de integridad del repositorio.
-- `windows/powershell/`: perfil compartido y plantilla de personalización local.
-- `windows/terminal/settings.json`: configuración de Windows Terminal.
-- `windows/oh-my-posh/n9p.omp.json`: tema personalizado de Oh My Posh.
-- `windows/komorebi/komorebi.ps1`: configuración principal de Komorebi.
-- `windows/komorebi/komorebi.generado.ps1`: reglas generadas por Komorebi.
-- `windows/whkd/whkdrc`: atajos y comandos de WHKD.
-- `res/`: imágenes y recursos usados por README.
+- AGENTS.md: instrucciones comunes para agentes.
+- CLAUDE.md: punto de entrada para Claude.
+- .agents/CONTEXTO_TECNICO.md: este documento.
+- .agents/skills/: skills de referencia.
+- .claude/skills/: copias sincronizadas de las skills.
+- .github/workflows/validar.yml: validación estática en Windows.
+- iniciar.ps1: bootstrap obligatorio de PowerShell 7 y lanzador del asistente.
+- arranque/instalar.ps1: asistente Total/Parcial para YASB v2.
+- arranque/actualizar.ps1: actualización interactiva de YASB v2 ya instalado.
+- arranque/modulos/yasb.ps1: diagnóstico, detección, instalación, actualización y backup de YASB.
+- paquetes/yasb.json: manifiesto activo de YASB.
+- pruebas/validar.ps1: análisis sintáctico, validación de manifiestos, referencias y skills.
+- res/: recursos visuales del README.
 
-## Componentes y dependencias
+Las carpetas y manifiestos de configuraciones anteriores pueden seguir presentes por compatibilidad y conservación de datos. No son consumidos por el sistema activo y no deben añadirse al flujo por iniciativa propia.
 
-### Aplicaciones WinGet
+## Bootstrap de PowerShell
 
-`paquetes/aplicaciones.json` declara:
+iniciar.ps1 está diseñado para ejecutarse desde Windows PowerShell 5.1. Comprueba Windows y WinGet, detecta PowerShell 7, instala la versión estable si falta y consulta las actualizaciones disponibles cuando ya está instalado. El código WinGet -1978335212 se interpreta como ausencia de actualizaciones aplicables.
 
-| Nombre | Identificador |
-| --- | --- |
-| PowerShell 7 | `Microsoft.PowerShell` |
-| Windows Terminal | `Microsoft.WindowsTerminal` |
-| Oh My Posh | `JanDeDobbeleer.OhMyPosh` |
-| Komorebi | `LGUG2Z.komorebi` |
-| WHKD | `LGUG2Z.whkd` |
+Cuando PowerShell 7 está disponible, iniciar.ps1 utiliza la ruta del ejecutable detectado para lanzar arranque/instalar.ps1. La preparación de PowerShell no es opcional.
 
-El manifiesto no fija versiones. El instalador utiliza `winget list` para detectar aplicaciones existentes y `winget install` para las que faltan. No se debe interpretar el manifiesto como una lista de todos los programas del usuario.
+## Flujo Total y Parcial
 
-### Módulos PowerShell
+arranque/instalar.ps1 acepta opcionalmente -Modo Total o -Modo Parcial. Sin parámetro pregunta qué modo utilizar.
 
-`paquetes/modulos-powershell.json` declara `Terminal-Icons` y `posh-git`, instalados desde `PSGallery` con ámbito `CurrentUser`.
+1. Total: diagnostica YASB y ejecuta la acción necesaria (instalar si falta o actualizar si hay una release estable v2 posterior). No pregunta otra vez.
+2. Parcial: ejecuta el mismo diagnóstico y pregunta únicamente cuando hay una instalación o actualización pendiente.
+3. Si YASB ya está actualizado, no formula preguntas adicionales.
+4. Si la detección resulta ambigua, el programa no se reconoce o la versión principal no es v2, no modifica el sistema.
 
-### Fuentes
+La versión principal v2 es la única gestionada. No hay selector v2/v3 porque v3 todavía no está integrado.
 
-`paquetes/fuentes.json` declara `FiraCode Nerd Font`, con licencia OFL-1.1 y origen Nerd Fonts. La instalación es manual; el repositorio no descarga ni instala fuentes automáticamente.
+## YASB v2
 
-## Instalador y actualizador
+### Manifiesto
 
-### Punto de entrada
+paquetes/yasb.json declara:
 
-`iniciar.ps1` es el primer paso del sistema. Está diseñado para ejecutarse desde Windows PowerShell 5.1, comprueba WinGet y detecta PowerShell 7. Si falta, instala la versión estable disponible; si existe, consulta si WinGet ofrece una actualización. El código de WinGet `-1978335212` se interpreta como ausencia de actualizaciones aplicables, no como fallo fatal. Cuando PowerShell 7 queda disponible, iniciar.ps1 ejecuta arranque/instalar.ps1 usando el ejecutable pwsh detectado. El instalador pregunta el modo Total o Parcial: Total procesa todos los componentes; Parcial pregunta individualmente por aplicaciones, perfiles y herramientas. Si se acepta YASB, pregunta la versión principal: v2 está implementada y v3 se omite sin cambios.
+- Identificador WinGet: AmN.yasb.
+- Repositorio oficial: amnweb/yasb.
+- Versión principal administrada: 2.
+- Nombre de instalación MSI: YASB Reborn.
+- UpgradeCode MSI: {3F620CF5-07B5-47FD-8E37-9CA8AD14B608}.
+- Variable de ruta personalizada: YASB_CONFIG_HOME.
+- Ruta predeterminada de configuración: $HOME/.config/yasb.
+- Archivos principales de configuración: config.yaml y styles.css.
 
-### Selección
+### Diagnóstico
 
-`arranque/instalar.ps1` acepta los componentes `PowerShell`, `Terminal`, `Komorebi`, `OhMyPosh`, `Aplicaciones` y `YASB`, además del parámetro `-Todo`. Sin parámetros pregunta Total/Parcial. El modo Parcial hace una pregunta Sí/No por componente; el modo Total selecciona todos.
+arranque/modulos/yasb.ps1 consulta la API de releases de GitHub, excluye borradores y prereleases y selecciona la mayor versión estable 2.x. El paquete se instala desde WinGet con la versión exacta devuelta por la release.
 
-- `PowerShell`: copia el perfil al destino `$PROFILE.CurrentUserCurrentHost`, instala módulos declarados y crea una plantilla local de perfil si no existe.
-- `Terminal`: detecta la ubicación habitual de `settings.json` en la instalación empaquetada o desempaquetada y copia la configuración compartida.
-- `Komorebi`: copia la configuración principal y generada, instala el archivo `whkdrc` y configura `KOMOREBI_CONFIG_HOME` para el usuario.
-- `OhMyPosh`: copia el tema a `$HOME/.config/dotfiles/oh-my-posh/n9p.omp.json`.
-- `Aplicaciones`: instala las aplicaciones que falten según WinGet y paquetes/aplicaciones.json.
-- `YASB`: administra exclusivamente YASB v2 mediante arranque/modulos/yasb.ps1.
-- `-Todo`: ejecuta todas las opciones sin preguntas. En el asistente interactivo Total selecciona todos los componentes.
+La detección MSI busca el nombre real de Aplicaciones instaladas: YASB Reborn. También comprueba si hay un ejecutable o proceso YASB sin una entrada MSI reconocida. Si encuentra varias entradas, una versión ilegible o una instalación no registrada, se detiene para evitar duplicados.
 
-El instalador crea una copia con marca temporal antes de reemplazar un archivo diferente. Si el origen y destino ya tienen el mismo hash, no lo copia de nuevo.
+Reglas:
+- No instalado: acción pendiente de instalación.
+- Versión v2 inferior a la última estable v2: actualización pendiente.
+- Misma versión: correcto, sin operación.
+- Versión superior a la release consultada: no degradar.
+- Otra versión principal: no modificar.
+- Varias entradas o instalación no registrada: no modificar.
+- WinGet o consulta de release no disponible: no ejecutar acciones sin verificar la versión objetivo.
 
-### Actualización
+### Configuración del usuario
 
-`arranque/actualizar.ps1` intenta actualizar las aplicaciones del manifiesto mediante WinGet, YASB v2 mediante su módulo específico y los módulos PowerShell ya instalados mediante `Update-Module`. No equivale a actualizar el sistema completo. Si una aplicación no está instalada o no tiene actualización, WinGet puede devolver un código distinto de cero; revisa el resultado por elemento.
+El módulo lee YASB_CONFIG_HOME en ámbitos de proceso, usuario o máquina. Si no está definida, usa $HOME/.config/yasb.
 
-#### YASB v2
+La configuración se clasifica según existan config.yaml y styles.css: existente, incompleta, carpeta vacía o sin configurar. Esta clasificación es informativa; actualmente el repositorio no contiene una configuración YASB versionada, por lo que el instalador no copia ni modifica esos archivos.
 
-paquetes/yasb.json declara el paquete WinGet AmN.yasb, el repositorio amnweb/yasb, la rama mayor 2 y la ubicación predeterminada de configuración .config/yasb. El módulo consulta la API de releases de GitHub, filtra versiones estables 2.x (excluye borradores y prereleases), comprueba que WinGet ofrece esa versión exacta y evita downgrades o cambios entre versiones principales. La instalación existente se detecta mediante las entradas de desinstalación del Registro de Windows; si detecta varias entradas o no puede interpretar la versión, se detiene para evitar duplicados.
+La primera ejecución de YASB dispone de su propio asistente, que crea config.yaml y styles.css. No se debe iniciar ni modificar la configuración en nombre del usuario sin añadir primero una configuración propia aprobada.
 
-Antes de actualizar una instalación v2, respalda el contenido existente de la carpeta de configuración en $HOME/.config/dotfiles/copias/yasb/. La instalación inicial no sobrescribe una carpeta de configuración existente. No hay todavía configuración YASB versionada en windows/yasb/; el módulo administra el programa y conserva la configuración local, pero no aplica temas ni archivos config.yaml del repositorio.
+Antes de actualizar una instalación, el módulo respalda el contenido actual en:
+$HOME/.config/dotfiles/copias/yasb/<fecha>/
 
-Limitación de detección: el inventario actual del módulo se basa en las entradas de desinstalación de Windows. Instalaciones portables o gestionadas por otros mecanismos que no registren esa entrada necesitan ampliar la detección antes de poder garantizar que no se duplique la aplicación.
+La instalación inicial no modifica la carpeta de configuración.
 
-## Inicio de Komorebi
+### Actualizador
 
-`arranque/iniciar-komorebi.ps1` establece `KOMOREBI_CONFIG_HOME` en `$HOME/.config/komorebi`, comprueba si el proceso ya está activo y ejecuta `komorebic start --await-configuration` cuando corresponde. El perfil de PowerShell no inicia Komorebi automáticamente.
+arranque/actualizar.ps1 administra únicamente YASB v2. Si no está instalado, informa y no instala. Si no hay actualización, no pregunta. Si hay una release v2 posterior, solicita confirmación antes de aplicar la actualización.
 
-## Personalización local
+## Componentes heredados
 
-El perfil compartido carga, si existe, `$HOME/.config/dotfiles/perfil.local.ps1`. El instalador copia `windows/powershell/perfil.local.ejemplo.ps1` como plantilla `perfil.local.ejemplo.ps1` dentro de esa carpeta. El archivo real `perfil.local.ps1` está excluido por `.gitignore`.
+Los manifiestos y carpetas que pertenecen a la configuración anterior no se usan desde arranque/instalar.ps1 ni arranque/actualizar.ps1. Se conservan sin cambios para no borrar datos del usuario durante esta reconstrucción. No deben volver a activarse hasta que se solicite su integración individual.
 
-Las rutas de desarrollo, alias específicos, comandos privados y hosts deben permanecer en el archivo local. Nunca copies datos de una máquina al perfil común por comodidad.
+## Validación
 
-## Convenciones de configuración
+pruebas/validar.ps1 comprueba:
 
-- Mantén rutas relativas al repositorio para localizar archivos de origen en scripts.
-- Calcula destinos de usuario desde `$HOME`, `$env:LOCALAPPDATA` o `$PROFILE`; no presupongas un nombre de usuario ni una letra de unidad.
-- Mantén el perfil compartido compatible con PowerShell 5.1 cuando sea posible; prueba también con PowerShell 7, que es la opción recomendada.
-- Conserva los GUID de Windows Terminal si no se modifica deliberadamente la identidad del perfil.
-- Mantén el nombre `komorebi.generado.ps1` coherente entre el archivo versionado, el script principal y el instalador.
-- WHKD debe referirse al ejecutable `whkd`, nunca a `swhkd`.
-- No edites reglas generadas como si fueran configuración manual sin revisar su procedencia y el flujo de regeneración.
+- Existencia de los archivos de entrada y módulo YASB.
+- Sintaxis de todos los archivos PowerShell del repositorio.
+- Validez sintáctica de los archivos JSON.
+- Coherencia del paquete WinGet, versión mayor, nombre MSI y UpgradeCode de YASB.
+- Diagnóstico Total/Parcial y confirmación contextual.
+- Ausencia de referencias a componentes aplazados en los scripts activos.
+- Ausencia de rutas personales detectables en configuraciones compartidas.
+- Enlaces locales del README.
+- Existencia y sincronización de skills entre .agents/ y .claude/.
 
-## Validación y automatización
+GitHub Actions ejecuta estas comprobaciones en windows-latest. La CI no instala YASB ni modifica perfiles del runner. Una validación verde no demuestra una instalación real en el equipo personal.
 
-`pruebas/validar.ps1` realiza comprobaciones estáticas:
+## Limitaciones actuales
 
-- existencia de archivos obligatorios;
-- sintaxis JSON de los manifiestos y de Windows Terminal;
-- análisis sintáctico de archivos PowerShell mediante el parser integrado;
-- referencia de Komorebi a su archivo generado;
-- coherencia del ejecutable WHKD;
-- identificadores WinGet duplicados o vacíos;
-- detección de rutas y datos particulares en configuraciones compartidas;
-- enlaces relativos del README;
-- existencia, metadatos y sincronización de skills entre `.agents/skills/` y `.claude/skills/`.
-
-El workflow `.github/workflows/validar.yml` ejecuta ese script con `pwsh` en `windows-latest` para push, pull request y ejecución manual. El workflow no instala las aplicaciones, no reemplaza configuraciones del runner y no inicia Komorebi.
-
-Una validación verde no demuestra que WinGet, PSGallery o las aplicaciones externas funcionen en el equipo personal. Distingue siempre entre análisis estático, CI remota y prueba de instalación real.
-
-## Limitaciones conocidas y evolución
-
-- No hay todavía configuración Linux versionada.
-- Las fuentes se instalan manualmente.
-- YASB v2 se instala y actualiza, pero todavía no tiene una configuración versionada en windows/yasb/.
-- La detección de YASB solo contempla instalaciones registradas en el Registro de Windows.
-- Las aplicaciones generales usan versiones disponibles en WinGet, no versiones fijadas; YASB se restringe a la rama estable 2.x y consulta la última release correspondiente.
-- El instalador no realiza una prueba integral sobre una máquina Windows limpia.
-- La CI comprueba estructura, sintaxis y coherencia, no ejecuta operaciones de instalación ni actualiza programas.
-- No hay un sistema de restauración automatizada de copias de seguridad; las copias se conservan para recuperación manual.
-
-Antes de ampliar el soporte Linux, documenta las distribuciones objetivo, sus gestores de paquetes, ubicaciones de configuración y pruebas específicas. No declares compatibilidad hasta contar con configuraciones y validación reproducible.
+- Solo YASB v2 está integrado.
+- La configuración propia de YASB todavía no está versionada ni sincronizada por el repositorio.
+- La detección MSI depende de la información registrada por Windows; las instalaciones portables o externas que no estén registradas se bloquean si se detecta un proceso o comando conocido, pero la búsqueda no puede garantizar la detección de todos los directorios portables inactivos.
+- No hay pruebas de instalación real en una máquina limpia.
+- No hay integración Linux.
