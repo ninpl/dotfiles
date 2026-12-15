@@ -34,11 +34,16 @@ function Get-YasbLatestRelease {
         if ($Release.draft -or $Release.prerelease) { continue }
 
         $Tag = [string]$Release.tag_name
-        if ($Tag -notmatch "^[vV]?(?<version>$MajorVersion\.\d+\.\d+)$") { continue }
+        if ($Tag -match "^[vV]?(?<version>$MajorVersion\.\d+\.\d+)$") {
+            $VersionText = $Matches['version']
+        }
+        else {
+            continue
+        }
 
         try {
             [PSCustomObject]@{
-                Version    = [version]$Matches.version
+                Version    = [version]$VersionText
                 Tag        = $Tag
                 Published  = [string]$Release.published_at
             }
