@@ -15,9 +15,6 @@ NUNCA OMITIR / IGNORAR / EVITAR LEERME
 </h1>
 
 <p align="center">
-  <a href="https://releases.ubuntu.com/20.04/">
-    <img src="https://img.shields.io/badge/Ubuntu-20%2B-blue" alt="Ubuntu">
-  </a>
   <a href="https://www.microsoft.com/es-es/software-download/windows11">
     <img src="https://img.shields.io/badge/Windows-11-blue">
   </a>
@@ -51,150 +48,109 @@ NUNCA OMITIR / IGNORAR / EVITAR LEERME
   <em>Una captura de mi VS Code y la terminal de <a href="https://learn.microsoft.com/es-es/windows/terminal/">Windows</a>.</em>
 </p>
 
-## :octocat: ‎ <sup><sub><samp>¡HOLA! ¡GRACIAS POR VENIR!</samp></sub></sup>
+## :octocat: ‎ <sup><sub>DOTFILES · NINEPLUS</sub></sup>
 
-<img src="./res/info.png" align="right"
-     alt="Info" width="403" height="750">
-     
-Este repositorio reúne las configuraciones que utilizo personalmente para reproducir mi entorno de trabajo. Actualmente incluye archivos instalables para Windows. El apartado de Linux conserva las herramientas que utilizaba, pero sus configuraciones todavía no están incluidas en el repositorio. El instalador permite seleccionar componentes y crea copias de seguridad antes de reemplazar archivos existentes.
+Este repositorio está reconstruyendo su instalador personal de Windows para centralizar programas y configuraciones, detectar lo que ya existe y evitar reinstalaciones o sobrescrituras innecesarias.
 
-La mayoría fueron escritos desde cero. Algunos detalles:
-- **Window Manager** : [Komorebi](https://github.com/LGUG2Z/komorebi) con [AutoHotkey](https://github.com/AutoHotkey/AutoHotkey)!
-- **Barra Estado** : [Yasb](https://github.com/amnweb/yasb) unido a [Komorebi](https://github.com/LGUG2Z/komorebi)!
-- **IDE Principal** : [Rider](https://www.jetbrains.com/es-es/rider/) con [ReSharper](https://www.jetbrains.com/es-es/resharper/)!
-- **IDE Secundario** : [Clion](https://www.jetbrains.com/es-es/clion/) con [ReSharper C++](https://www.jetbrains.com/es-es/resharper-cpp/)!
-- **Motor Videojuegos** : [Unity](https://unity.com/) con tema oscuro!
-- **Terminal (Emulador)** : [Terminal](https://github.com/microsoft/terminal) con tema dark!
-- **Shell** : [Powershell](https://learn.microsoft.com/es-es/powershell/scripting/install/installing-powershell-on-windows?view=powershell-7.3) con [oh-my-posh](https://ohmyposh.dev/)!
-- **Lanzador Apps** : [Flow Launcher](https://github.com/Flow-Launcher/Flow.Launcher) con plugins!
-- **Visualizador** : [Quick Look](https://github.com/QL-Win/QuickLook) con plugins!
-
-En Linux (referencias de herramientas; las configuraciones todavía no están incluidas):
-- **Window Manager** : [Yabai](https://github.com/koekeishiya/yabai) con [AutoHotkey](https://github.com/AutoHotkey/AutoHotkey)!
-- **Terminal (Emulador)** : [Fluent Terminal](https://github.com/felixse/FluentTerminal) con tema dual!
-- **Shell** : [Zsh](https://www.zsh.org/) con [oh-my-zsh](https://ohmyz.sh/) framework!
-- **Git UI** : [Lazygit](https://github.com/jesseduffield/lazygit)!
-
----
-
-Algunas configuraciones dependen de aplicaciones y módulos externos. El manifiesto de `paquetes/` mantiene sus identificadores y el instalador comprueba qué componentes faltan. Antes de reemplazar un archivo existente, se guarda una copia de seguridad con fecha.
-
-Las rutas, alias y comandos particulares de cada equipo deben añadirse en `$HOME\.config\dotfiles\perfil.local.ps1`. Ese archivo no forma parte del repositorio: utiliza `perfil.local.ejemplo.ps1` como punto de partida y no guardes contraseñas, claves privadas ni credenciales aquí.
-
-Puedes clonar el repositorio y adaptar sus configuraciones. El punto de entrada es iniciar.ps1: comprueba e instala o actualiza PowerShell 7 mediante WinGet y, después, abre el asistente de instalación. El asistente ofrece dos modos: Total, que procesa todos los componentes, y Parcial, que pregunta individualmente si quieres instalar o configurar cada uno. arranque/actualizar.ps1 actualiza los componentes declarados. La validación automática comprueba la sintaxis y las referencias.
-
-<div align="center">
-
-```ocaml
-CLIC O TOQUE ❲☰❳ PARA VER EL ESPEJO
-```
-
-</div>
-<p align="right">
-  [<a href="https://gitlab.com/ninpl/dotfiles">espejo</a>]
-</p>
+El sistema activo está empezando desde una base reducida: **PowerShell 7 obligatorio y YASB v2 como primer componente gestionado**. Los archivos de configuraciones anteriores se conservan en el repositorio, pero no participan en el asistente ni se aplican.
 
 ## <samp>Configuracion</samp>
 
-Clonar el repositorio:
-```powershell
+Clona el repositorio:
+
+~~~powershell
 git clone https://github.com/ninpl/dotfiles.git
 Set-Location dotfiles
-```
+~~~
 
-Preparar el entorno inicial desde Windows PowerShell 5.1:
-```powershell
+Ejecuta el punto de entrada desde Windows PowerShell 5.1:
+
+~~~powershell
 powershell.exe -NoProfile -File .\iniciar.ps1
-```
+~~~
 
-Este punto de entrada comprueba WinGet e instala o actualiza PowerShell 7 y, cuando está disponible, abre automáticamente el asistente Total / Parcial. También puedes abrirlo directamente desde PowerShell 7:
-```powershell
+iniciar.ps1 comprueba Windows y WinGet, instala o actualiza PowerShell 7 de forma obligatoria y, cuando está disponible, abre automáticamente el asistente.
+
+También puedes abrir el asistente desde una sesión de PowerShell 7:
+
+~~~powershell
 pwsh -NoLogo -NoProfile -File .\arranque\instalar.ps1
-```
+~~~
 
-Instalar todos los componentes declarados:
-```powershell
-.\arranque\instalar.ps1 -Todo
-```
+### Modos de instalación
 
-<details>
-<summary><b>Terminal & Shell</b></summary>
+El asistente ofrece dos modos:
 
-Instalar el perfil de PowerShell, sus módulos, Windows Terminal y el tema de Oh My Posh:
-```powershell
-.\arranque\instalar.ps1 -Componentes PowerShell,Terminal,OhMyPosh
-```
+| Modo | Comportamiento |
+|---|---|
+| Total | Diagnostica YASB y ejecuta la instalación o actualización pendiente sin pedir otra confirmación. |
+| Parcial | Diagnostica primero y pregunta solo si YASB necesita instalarse o actualizarse. |
 
-Instalar las aplicaciones declaradas en `paquetes/aplicaciones.json`:
-```powershell
-.\arranque\instalar.ps1 -Componentes Aplicaciones
-```
+Si YASB v2 ya está actualizado, ambos modos lo detectan y lo omiten. En Parcial no aparecen preguntas adicionales cuando no hay nada que hacer.
 
-El instalador detecta la ubicación de Windows Terminal y guarda una copia del `settings.json` anterior antes de sustituirlo. La fuente `FiraCode Nerd Font` se instala manualmente desde [Nerd Fonts](https://github.com/ryanoasis/nerd-fonts/releases); después, selecciónala en Windows Terminal si no aparece automáticamente.
+Puedes indicar el modo directamente:
 
-Reiniciar el perfil de PowerShell:
-```powershell
-. $PROFILE
-```
+~~~powershell
+.\arranque\instalar.ps1 -Modo Total
+.\arranque\instalar.ps1 -Modo Parcial
+~~~
 
-Actualizar únicamente las aplicaciones y módulos declarados:
-```powershell
+### YASB v2
+
+YASB se gestiona mediante el manifiesto paquetes/yasb.json y el módulo arranque/modulos/yasb.ps1. El paquete oficial de WinGet es AmN.yasb.
+
+El módulo consulta las releases oficiales de amnweb/yasb, excluye borradores y versiones preliminares y selecciona la release estable más reciente de la rama 2.x. Antes de instalar o actualizar comprueba que WinGet ofrece exactamente esa versión. No cambia a YASB 3 ni realiza degradaciones.
+
+El diagnóstico detecta la instalación MSI por su nombre registrado, YASB Reborn. Si encuentra varias instalaciones, una versión que no puede interpretar o un ejecutable/proceso no asociado a una instalación MSI reconocida, se detiene para evitar crear una copia duplicada.
+
+La configuración existente se conserva. Antes de actualizar, se crea una copia de seguridad fuera del repositorio en:
+
+~~~text
+%USERPROFILE%\.config\dotfiles\copias\yasb\
+~~~
+
+La ubicación de configuración se obtiene de YASB_CONFIG_HOME cuando está definida; en caso contrario se utiliza:
+
+~~~text
+%USERPROFILE%\.config\yasb\
+~~~
+
+Por ahora el repositorio todavía no contiene una configuración YASB propia. El instalador gestiona el programa, pero no copia ni reemplaza config.yaml o styles.css. Al abrir YASB por primera vez, su asistente inicial permite crear esos archivos.
+
+### Actualizaciones
+
+El actualizador solo administra YASB v2:
+
+~~~powershell
 .\arranque\actualizar.ps1
-```
-</details>
+~~~
 
-<details>
-<summary><b>YASB v2</b></summary>
+Primero muestra el diagnóstico. Solo solicita confirmación cuando detecta una versión estable v2 posterior. Si YASB no está instalado, no lo instala; si ya está actualizado, no pregunta.
 
-YASB se gestiona como un componente independiente mediante el manifiesto paquetes/yasb.json y el módulo arranque/modulos/yasb.ps1. El instalador consulta las versiones estables 2.x publicadas en [amnweb/yasb](https://github.com/amnweb/yasb) y usa el identificador WinGet AmN.yasb con la versión exacta detectada. No instala ni actualiza YASB 3.
+### Validación
 
-En modo Parcial, al aceptar YASB se pregunta qué versión principal quieres usar. La integración disponible actualmente es YASB v2; YASB 3 se omite hasta que tenga un módulo específico. Si YASB v2 ya está actualizado, se omite. Si está instalado en una versión anterior, se respalda la carpeta de configuración antes de actualizarla. El instalador no reemplaza ni genera una configuración YASB: conserva la existente y deja la personalización para una fase posterior.
+Las comprobaciones automáticas analizan la sintaxis de PowerShell, los JSON, el alcance activo del instalador, las referencias locales y la sincronización de skills:
 
-Para gestionar únicamente YASB v2, ejecuta el instalador con el componente YASB seleccionado mediante el parámetro -Componentes YASB.
+~~~powershell
+pwsh -NoProfile -File .\pruebas\validar.ps1
+~~~
 
-</details>
-
-<details>
-<summary><b>Komorebi</b></summary>
-
-Instalar las aplicaciones de Komorebi y WHKD junto con sus configuraciones:
-```powershell
-.\arranque\instalar.ps1 -Componentes Aplicaciones,Komorebi
-```
-
-Los archivos se copian en `%USERPROFILE%\.config\komorebi` y `%USERPROFILE%\.config\whkdrc`. El instalador configura `KOMOREBI_CONFIG_HOME` para el usuario actual y conserva copias de los archivos que ya existan.
-
-Iniciar Komorebi manualmente:
-```powershell
-.\arranque\iniciar-komorebi.ps1
-```
-
-Komorebi ya no se inicia cada vez que se abre PowerShell. Así se evita iniciar o duplicar el gestor de ventanas por abrir una terminal.
-</details>
-
-Comprobar la sintaxis, los JSON, las rutas locales del README y las configuraciones compartidas:
-```powershell
-.\pruebas\validar.ps1
-```
 ## <samp>Dependencias</samp>
 
-| Nombre | Version | Licencia |
-|:---|:---|:---|
-| [PowerShell](https://github.com/PowerShell/PowerShell) | Última disponible en WinGet | MIT |
-| [Windows Terminal](https://github.com/microsoft/terminal) | Última disponible en WinGet | MIT |
-| [Oh My Posh](https://github.com/JanDeDobbeleer/oh-my-posh) | Última disponible en WinGet | MIT |
-| [Komorebi](https://github.com/LGUG2Z/komorebi) | Última disponible en WinGet | Consultar proyecto |
-| [WHKD](https://github.com/LGUG2Z/whkd) | Última disponible en WinGet | Consultar proyecto |
-| [YASB v2](https://github.com/amnweb/yasb) | Última estable 2.x | MIT |
-| [Terminal-Icons](https://github.com/devblackops/Terminal-Icons) | Última estable desde PSGallery | MIT |
-| [posh-git](https://github.com/dahlbyk/posh-git) | Última estable desde PSGallery | MIT |
-| [FiraCode Nerd Font](https://github.com/ryanoasis/nerd-fonts) | Instalación manual | OFL-1.1 |
+| Nombre | Uso |
+|:---|:---|
+| Windows 10 / 11 | Sistema operativo activo |
+| Windows PowerShell 5.1 | Ejecutar el bootstrap inicial |
+| PowerShell 7 | Motor obligatorio del instalador |
+| WinGet | Instalar y actualizar paquetes |
+| YASB v2 | Primer componente gestionado |
 
-Las aplicaciones de WinGet, los módulos de PowerShell, YASB y las fuentes tipográficas se declaran por separado en paquetes/. Las aplicaciones generales siguen el catálogo estable de WinGet; YASB se mantiene expresamente en la rama mayor 2.x para evitar migraciones accidentales a la versión 3. actualizar.ps1 solo intenta actualizar los elementos declarados, no todos los programas del equipo. Las fuentes que requieren instalación manual se identifican en `paquetes/fuentes.json`.
+El instalador solo consulta los manifiestos declarados por los módulos activos. No realiza actualizaciones globales del sistema ni instala programas que no formen parte del alcance actual.
+
 ## <samp>Descargar</samp>
 
-El repositorio no necesita un instalador binario: clona la rama principal y ejecuta iniciar.ps1 desde Windows PowerShell 5.1. El script prepara PowerShell 7 y abre automáticamente el asistente Total/Parcial. Las [releases](https://github.com/ninpl/dotfiles/releases) se mantienen disponibles para futuras versiones empaquetadas. 
-  
+Clona la rama principal y ejecuta iniciar.ps1 desde Windows PowerShell 5.1. El bootstrap prepara PowerShell 7 y abre el asistente Total/Parcial.
+
 ## <samp>Colaboradores</samp>
 
 1. ¡Haz un fork del repositorio!
