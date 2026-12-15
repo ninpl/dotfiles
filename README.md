@@ -190,10 +190,10 @@ Comprobar la sintaxis, los JSON, las rutas locales del README y las configuracio
 | [posh-git](https://github.com/dahlbyk/posh-git) | Última estable desde PSGallery | MIT |
 | [FiraCode Nerd Font](https://github.com/ryanoasis/nerd-fonts) | Instalación manual | OFL-1.1 |
 
-Las aplicaciones de WinGet, los módulos de PowerShell y las fuentes tipográficas se declaran por separado en `paquetes/`. Las versiones de las aplicaciones no se fijan para poder instalar la versión estable disponible; `actualizar.ps1` solo intenta actualizar los elementos declarados, no todos los programas del equipo. Las fuentes que requieren instalación manual se identifican en `paquetes/fuentes.json`.
+Las aplicaciones de WinGet, los módulos de PowerShell, YASB y las fuentes tipográficas se declaran por separado en paquetes/. Las aplicaciones generales siguen el catálogo estable de WinGet; YASB se mantiene expresamente en la rama mayor 2.x para evitar migraciones accidentales a la versión 3. actualizar.ps1 solo intenta actualizar los elementos declarados, no todos los programas del equipo. Las fuentes que requieren instalación manual se identifican en `paquetes/fuentes.json`.
 ## <samp>Descargar</samp>
 
-El repositorio no necesita un instalador binario: clona la rama principal, ejecuta `iniciar.ps1` para preparar PowerShell 7 y después abre `arranque/instalar.ps1` para seleccionar los componentes. Las [releases](https://github.com/ninpl/dotfiles/releases) se mantienen disponibles para futuras versiones empaquetadas. 
+El repositorio no necesita un instalador binario: clona la rama principal y ejecuta iniciar.ps1 desde Windows PowerShell 5.1. El script prepara PowerShell 7 y abre automáticamente el asistente Total/Parcial. Las [releases](https://github.com/ninpl/dotfiles/releases) se mantienen disponibles para futuras versiones empaquetadas. 
   
 ## <samp>Colaboradores</samp>
 
