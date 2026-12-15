@@ -13,8 +13,8 @@ function Registrar-Error([string]$Mensaje) { [void]$script:Errores.Add($Mensaje)
 $RutasObligatorias = @(
     'AGENTS.md', 'CLAUDE.md', '.agents/CONTEXTO_TECNICO.md', '.github/copilot-instructions.md',
     'iniciar.ps1',
-    'arranque\instalar.ps1', 'arranque\actualizar.ps1', 'arranque\iniciar-komorebi.ps1',
-    'paquetes\aplicaciones.json', 'paquetes\modulos-powershell.json', 'paquetes\fuentes.json',
+    'arranque\instalar.ps1', 'arranque\actualizar.ps1', 'arranque\iniciar-komorebi.ps1', 'arranque\modulos\yasb.ps1',
+    'paquetes\aplicaciones.json', 'paquetes\modulos-powershell.json', 'paquetes\fuentes.json', 'paquetes\yasb.json',
     'windows\komorebi\komorebi.ps1', 'windows\komorebi\komorebi.generado.ps1',
     'windows\oh-my-posh\n9p.omp.json',
     'windows\powershell\Microsoft.PowerShell_profile.ps1', 'windows\powershell\perfil.local.ejemplo.ps1',
@@ -46,6 +46,16 @@ $ManifiestoAplicaciones = Get-Content -LiteralPath (Join-Path $Raiz 'paquetes\ap
 $Identificadores = @($ManifiestoAplicaciones.aplicaciones | ForEach-Object { $_.id })
 if ($Identificadores.Count -ne (@($Identificadores | Select-Object -Unique)).Count) { Registrar-Error 'Hay identificadores WinGet duplicados.' }
 if (@($ManifiestoAplicaciones.aplicaciones | Where-Object { [string]::IsNullOrWhiteSpace($_.id) }).Count -gt 0) { Registrar-Error 'Hay aplicaciones sin identificador WinGet.' }
+
+$ManifiestoYasb = Get-Content -LiteralPath (Join-Path $Raiz 'paquetes\yasb.json') -Raw | ConvertFrom-Json
+if ($ManifiestoYasb.aplicacion.identificadorWinGet -ne 'AmN.yasb') { Registrar-Error 'El identificador WinGet de YASB no coincide con el paquete oficial.' }
+if ([int]$ManifiestoYasb.aplicacion.versionMayor -ne 2) { Registrar-Error 'La integración actual debe mantener YASB en la rama mayor v2.' }
+if ($ManifiestoYasb.aplicacion.repositorioGitHub -ne 'amnweb/yasb') { Registrar-Error 'El repositorio oficial de YASB no coincide con el manifiesto.' }
+
+$ContenidoInstalador = Get-Content -LiteralPath (Join-Path $Raiz 'arranque\instalar.ps1') -Raw
+if ($ContenidoInstalador -notmatch 'Seleccionar-Modo' -or $ContenidoInstalador -notmatch 'Total' -or $ContenidoInstalador -notmatch 'Parcial') { Registrar-Error 'El instalador debe ofrecer los modos Total y Parcial.' }
+if ($ContenidoInstalador -notmatch 'Seleccionar-VersionYasb') { Registrar-Error 'El instalador no pregunta la versión principal de YASB.' }
+if ($ContenidoInstalador -notmatch 'Instalar-YasbV2') { Registrar-Error 'El instalador no invoca el módulo de YASB v2.' }
 
 $ArchivosCompartidos = Get-ChildItem -LiteralPath (Join-Path $Raiz 'windows') -Recurse -File | Where-Object { $_.Name -ne 'perfil.local.ejemplo.ps1' }
 $PatronLocal = '(?i)([A-Z]:\\Users\\[^\\\s]+|[A-Z]:\\dev(?:\\|$)|\b\d{1,3}(?:\.\d{1,3}){3}\b|\bssh\s+\w+@)'
